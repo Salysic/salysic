@@ -179,6 +179,88 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const s = () => SCENARIOS[state.scenario];
 
+  /* ================= 关怀模式与无障碍 ================= */
+  const CARE_KEY = 'jn_care_v1';
+
+  function careOn() {
+    try { return localStorage.getItem(CARE_KEY) === '1'; } catch (e) { return false; }
+  }
+
+  function announce(msg) {
+    const live = $('#srLive');
+    if (!live) return;
+    live.textContent = '';
+    setTimeout(() => { live.textContent = msg; }, 60);
+  }
+
+  function syncCareUI() {
+    const on = document.body.classList.contains('care-mode');
+    $$('[data-care-switch]').forEach((el) => {
+      el.classList.toggle('is-on', on);
+      el.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    const t = $('#careToggle');
+    if (t) {
+      t.classList.toggle('is-on', on);
+      t.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+
+  function applyCare(on) {
+    document.body.classList.toggle('care-mode', !!on);
+    syncCareUI();
+  }
+
+  function setCare(on) {
+    try { localStorage.setItem(CARE_KEY, on ? '1' : '0'); } catch (e) { /* 忽略存储失败 */ }
+    applyCare(on);
+    toast(on ? '关怀模式已开启：更大字号、更高对比' : '已关闭关怀模式');
+    announce(on ? '关怀模式已开启，页面字号与按钮已放大' : '关怀模式已关闭');
+  }
+
+  let sosReturnFocus = null;
+
+  function openSosConfirm() {
+    const layer = $('#sosConfirmLayer');
+    if (layer.classList.contains('is-open')) return;
+    sosReturnFocus = document.activeElement;
+    layer.innerHTML = `
+      <div class="sc-mask" data-action="sos-confirm-no"></div>
+      <div class="sc-panel" role="alertdialog" aria-modal="true" aria-labelledby="scTitle" aria-describedby="scDesc">
+        <div class="sc-icon">${icon('phone-call')}</div>
+        <h2 id="scTitle">确认发起急救呼救？</h2>
+        <p id="scDesc">将呼叫 120、通知紧急联系人，并共享实时位置与健康档案。当前为演示环境，不会真实拨号。</p>
+        <button class="btn btn-primary" data-action="sos-confirm-yes">${icon('phone-call')}立即呼救</button>
+        <button class="btn btn-ghost" data-action="sos-confirm-no">取消</button>
+        <p class="sc-hint">按 Esc 可关闭 · 已支持键盘与读屏操作</p>
+      </div>`;
+    layer.classList.add('is-open');
+    announce('已打开呼救确认框。按回车立即呼救，按 Esc 取消。');
+    setTimeout(() => { const yes = $('.sc-panel .btn-primary'); if (yes) yes.focus(); }, 60);
+  }
+
+  function closeSosConfirm(restoreFocus) {
+    const layer = $('#sosConfirmLayer');
+    if (!layer) return;
+    layer.classList.remove('is-open');
+    layer.innerHTML = '';
+    if (restoreFocus && sosReturnFocus && sosReturnFocus.focus) sosReturnFocus.focus();
+  }
+
+  function openSosHelp() {
+    openPage('无障碍呼救', `
+      <div class="note" style="padding-top:14px">为无法长按、使用键盘或读屏的用户提供等价的呼救方式，所有入口最终都会进入同一套倒计时与调度流程。</div>
+      <div class="list-card">
+        <div class="list-row"><span class="list-ic li-red">${icon('phone-call')}</span><span class="list-main"><b>单击呼救</b><span>首页「无法长按？点此呼救」按钮，单击后确认即可</span></span></div>
+        <div class="list-row"><span class="list-ic li-blue">${icon('mic')}</span><span class="list-main"><b>键盘操作</b><span>聚焦急救按钮后按 Enter 或空格，Esc 随时取消</span></span></div>
+        <div class="list-row"><span class="list-ic li-teal">${icon('users')}</span><span class="list-main"><b>读屏播报</b><span>倒计时、派车、到达等关键状态会主动语音播报</span></span></div>
+        <div class="list-row"><span class="list-ic li-amber">${icon('heart')}</span><span class="list-main"><b>关怀模式</b><span>更大字号、更高对比、更大点击区域，适合老人使用</span></span></div>
+      </div>
+      <div class="page-cta"><button class="btn btn-primary" data-action="sos-accessible">${icon('phone-call')}立即呼救</button></div>
+    `);
+    announce('无障碍呼救说明页已打开');
+  }
+
   const allVehicles = () => Object.values(VEHICLES).reduce((a, b) => a.concat(b), []);
   const findVehicle = (id) => allVehicles().find(v => v.id === id);
   const fleetOf = () => VEHICLES[state.scenario] || [];
@@ -206,14 +288,17 @@
             ${icon('pin')}
             <div><b>${sc.place}</b><span>${sc.sub}</span></div>
           </div>
-          <button class="ic-btn" data-action="bell">${icon('bell')}</button>
+          <div class="home-tools">
+            <button class="ic-btn care-ic ${careOn() ? 'is-on' : ''}" id="careToggle" data-action="care-toggle" aria-pressed="${careOn()}" aria-label="关怀模式" title="关怀模式">${icon('users')}</button>
+            <button class="ic-btn" data-action="bell">${icon('bell')}</button>
+          </div>
         </div>
         <div class="hero-status"><i></i>守护中 · 已接入${sc.place}急救网络</div>
 
         <div class="sos-wrap">
           <div class="sos-radar"><span></span><span></span><span></span></div>
           <div class="sos-progress"></div>
-          <button class="sos-btn" aria-label="长按发起急救">
+          <button class="sos-btn" aria-label="急救呼救，长按 2 秒；键盘用户按回车打开确认" aria-describedby="sosHint">
             <b>急救</b>
             <span class="sos-sub">长按 2 秒</span>
             <span class="sos-line"></span>
@@ -223,7 +308,8 @@
             <span class="ic-btn">${icon('mic')}</span>语音呼救
           </button>
         </div>
-        <div class="sos-caption">松手取消 · 误触不会触发</div>
+        <div class="sos-caption" id="sosHint">松手取消 · 误触不会触发 · 键盘可按回车</div>
+        <button class="sos-alt" data-action="sos-accessible">${icon('phone-call')}无法长按？点此呼救</button>
 
         <div class="hero-actions">
           <button class="hero-act is-primary" data-action="call" data-target="120">${icon('phone-call')}120 急救</button>
@@ -233,6 +319,10 @@
       </div>
 
       <div class="home-body">
+        <button class="care-banner" data-action="care-toggle" aria-hidden="true">
+          ${icon('users')}
+          <span><b>关怀模式已开启</b><span>更大字号 · 更高对比 · 点此关闭</span></span>
+        </button>
         <div class="stat-row">
           <div class="stat"><b>${sc.aedDist}</b><span>最近 AED</span></div>
           <div class="stat"><b class="green">${sc.volCount}<em>人</em></b><span>志愿者在线</span></div>
@@ -629,7 +719,7 @@
           </button>
           <button class="list-row" data-action="health" style="width:100%;text-align:left">
             <span class="list-ic li-amber">${icon('heart')}</span>
-            <span class="list-main"><b>健康档案</b><span>血型 O · 青霉素过敏 · 已完善</span></span>
+            <span class="list-main"><b>健康档案</b><span>${esc(loadHealth().blood)} · ${esc(loadHealth().allergy)}</span></span>
             <span class="chev">${icon('chevron-right')}</span>
           </button>
           <button class="list-row" data-action="device" style="width:100%;text-align:left">
@@ -642,6 +732,20 @@
             <span class="list-main"><b>离线急救卡</b><span>无网络时可在锁屏查看</span></span>
             <button class="switch is-on" data-action="toggle-offline" aria-label="离线急救卡"></button>
           </div>
+        </div>
+
+        <div class="section-head"><h3>无障碍与关怀</h3><span class="link">适老化</span></div>
+        <div class="list-card">
+          <div class="list-row">
+            <span class="list-ic li-teal">${icon('users')}</span>
+            <span class="list-main"><b>关怀模式</b><span>更大字号 · 更高对比 · 更大按钮</span></span>
+            <button class="switch ${careOn() ? 'is-on' : ''}" data-action="care-toggle" data-care-switch role="switch" aria-checked="${careOn()}" aria-label="关怀模式"></button>
+          </div>
+          <button class="list-row" data-action="sos-help" style="width:100%;text-align:left">
+            <span class="list-ic li-red">${icon('phone-call')}</span>
+            <span class="list-main"><b>无障碍呼救</b><span>单击 / 键盘 / 读屏均可发起呼救</span></span>
+            <span class="chev">${icon('chevron-right')}</span>
+          </button>
         </div>
 
         <div class="section-head"><h3>使用场景</h3><span class="link">当前：${sc.label}</span></div>
@@ -931,6 +1035,7 @@
         </div>
       </div>`;
     layer.classList.add('is-open');
+    announce('请阅读法律声明与免责协议，点击同意后继续使用急救服务');
   }
 
   function closeLegal() {
@@ -1250,6 +1355,7 @@
       <button class="cd-cancel" data-action="cancel-countdown">取 消 呼 救</button>
       <div class="cd-hint">演示模式：倒计时结束后进入模拟调度，不会真实拨打 120<br/>继续即同意《免责声明》并授权共享必要信息</div>`;
     layer.classList.add('is-open');
+    announce('呼救倒计时开始，5 秒后进入模拟调度，可点击取消呼救');
     if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
 
     let n = 5;
@@ -1400,6 +1506,7 @@
         </div>
       </div>`;
     layer.classList.add('is-open');
+    announce(veh ? '已派出' + veh.name + '智能急救车，正在赶往现场，车载语音警报已启动。' : '呼救已发出，正在联系附近救援力量。');
 
     if (veh) {
       const truck = $('#dmTruck');
@@ -1446,6 +1553,7 @@
     }
     $('#dispatchLayer').classList.remove('is-open');
     setTimeout(() => { $('#dispatchLayer').innerHTML = ''; }, 400);
+    announce('调度已结束，车辆已恢复待命');
     if (cancelled) toast('已取消呼救，如需帮助请重新长按呼救');
   }
 
@@ -1790,6 +1898,11 @@
         break;
       }
       case 'er-card': openEmergencyCard(); break;
+      case 'care-toggle': setCare(!document.body.classList.contains('care-mode')); break;
+      case 'sos-accessible': openSosConfirm(); break;
+      case 'sos-help': openSosHelp(); break;
+      case 'sos-confirm-yes': closeSosConfirm(false); openCountdown(); break;
+      case 'sos-confirm-no': closeSosConfirm(true); announce('已取消呼救'); break;
       case 'course': openCourse(el.dataset.id); break;
       case 'close-page': closePage(); break;
       case 'close-sheet': closeSheet(); break;
@@ -1900,6 +2013,22 @@
     }
     if (!holdDone) toast('长按 2 秒即可发起呼救');
   }
+
+  document.addEventListener('keydown', (e) => {
+    const confirmLayer = $('#sosConfirmLayer');
+    if (e.key === 'Escape' && confirmLayer && confirmLayer.classList.contains('is-open')) {
+      e.preventDefault();
+      closeSosConfirm(true);
+      announce('已取消呼救');
+      return;
+    }
+    const btn = e.target.closest && e.target.closest('.sos-btn');
+    if (!btn) return;
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+      e.preventDefault();
+      openSosConfirm();
+    }
+  });
 
   document.addEventListener('pointerdown', (e) => {
     const btn = e.target.closest('.sos-btn');
@@ -2040,6 +2169,7 @@
   renderFleet();
   renderLearn();
   renderProfile();
+  applyCare(careOn());
   $('#phone').dataset.theme = 'dark';
   if (!hasAgreedLegal()) showLegal(false);
   $('#view-home').scrollTop = 0;

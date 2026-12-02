@@ -1231,3 +1231,132 @@ svg[viewBox="0 0 24 24"] {
     scroll-behavior: auto !important;
   }
 }
+
+/* ============ 无障碍基础 ============ */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+:focus-visible { outline: 3px solid #FFB020; outline-offset: 2px; border-radius: 6px; }
+
+/* 首页工具区与关怀入口 */
+.home-tools { display: flex; align-items: center; gap: 6px; }
+.home-tools .ic-btn { margin-top: 2px; }
+.care-ic.is-on { background: var(--red); border-color: transparent; color: #fff; }
+
+/* 单击呼救 */
+.sos-alt {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  margin: 9px auto 0; padding: 8px 14px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.24); background: rgba(255,255,255,.08);
+  color: rgba(255,255,255,.92); font-size: 10px; letter-spacing: .3px;
+  position: relative; z-index: 2; transition: background .18s, border-color .18s;
+}
+.sos-alt svg { width: 13px; height: 13px; }
+.sos-alt:hover { background: rgba(255,255,255,.16); }
+
+/* 关怀模式提示条 */
+.care-banner {
+  display: none; width: 100%; align-items: center; gap: 10px; text-align: left;
+  padding: 11px 13px; border-radius: 14px; margin-bottom: 12px;
+  background: #F0FBF4; border: 2px solid #B7E3C8; color: #0E7A46;
+}
+.care-banner > svg { width: 20px; height: 20px; flex: 0 0 auto; }
+.care-banner b { display: block; font-size: 12px; }
+.care-banner span span { display: block; font-size: 10px; color: #3E6B58; margin-top: 2px; }
+body.care-mode .care-banner { display: flex; }
+
+/* 呼救确认弹层 */
+.sos-confirm-layer { z-index: 95; opacity: 0; visibility: hidden; transition: opacity .22s, visibility .22s; }
+.sos-confirm-layer.is-open { opacity: 1; visibility: visible; pointer-events: auto; }
+.sc-mask { position: absolute; inset: 0; background: rgba(8,10,14,.68); backdrop-filter: blur(4px); }
+.sc-panel {
+  position: absolute; left: 20px; right: 20px; top: 50%; transform: translateY(-46%);
+  background: #fff; border-radius: 22px; padding: 24px 20px 16px; text-align: center;
+  box-shadow: 0 24px 60px rgba(0,0,0,.36); transition: transform .28s cubic-bezier(.3,.7,.2,1);
+}
+.sos-confirm-layer.is-open .sc-panel { transform: translateY(-50%); }
+.sc-icon {
+  width: 54px; height: 54px; border-radius: 50%; background: #FFF0EE; color: var(--red);
+  display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;
+}
+.sc-icon svg { width: 26px; height: 26px; }
+.sc-panel h2 { font-size: 17px; font-weight: 700; }
+.sc-panel > p { font-size: 10.5px; color: #6B7280; line-height: 1.7; margin: 8px 0 16px; }
+.sc-panel .btn { width: 100%; margin-bottom: 8px; }
+.sc-panel .sc-hint { font-size: 8.5px; color: #A8AEBA; margin: 2px 0 0; }
+
+/* ============ 关怀模式 ============ */
+body.care-mode { --sub: #4B5563; --faint: #5B6270; }
+body.care-mode .phone__screen { background: #fff; }
+body.care-mode .tab span { font-size: 11.5px; }
+body.care-mode .tab svg { width: 25px; height: 25px; }
+body.care-mode .section-head h3 { font-size: 18px; }
+body.care-mode .section-head .link { font-size: 11px; }
+body.care-mode .loc b { font-size: 18px; }
+body.care-mode .loc span { font-size: 12px; color: rgba(255,255,255,.66); }
+body.care-mode .hero-status { font-size: 11.5px; }
+body.care-mode .sos-wrap { width: 236px; height: 236px; }
+body.care-mode .sos-btn b { font-size: 46px; }
+body.care-mode .sos-btn .sos-sub { font-size: 14px; }
+body.care-mode .sos-btn .sos-tip { font-size: 11.5px; }
+body.care-mode .sos-caption { font-size: 12px; color: rgba(255,255,255,.72); }
+body.care-mode .sos-alt {
+  width: 86%; min-height: 46px; font-size: 13px; font-weight: 650;
+  background: #fff; color: #B42318; border: 2px solid #fff;
+}
+body.care-mode .audio-sos { font-size: 13px; }
+body.care-mode .audio-sos .ic-btn { width: 46px; height: 46px; }
+body.care-mode .hero-act { font-size: 12.5px; min-height: 50px; }
+body.care-mode .stat b { font-size: 20px; }
+body.care-mode .stat span { font-size: 11.5px; }
+body.care-mode .quick-item { font-size: 12px; min-height: 70px; }
+body.care-mode .quick-item svg { width: 24px; height: 24px; }
+body.care-mode .list-row { padding: 17px 16px; }
+body.care-mode .list-main b { font-size: 14.5px; }
+body.care-mode .list-main span { font-size: 11.5px; }
+body.care-mode .list-ic { width: 40px; height: 40px; }
+body.care-mode .switch { width: 46px; height: 28px; }
+body.care-mode .switch::after { width: 24px; height: 24px; }
+body.care-mode .switch.is-on::after { transform: translateX(18px); }
+body.care-mode .btn { min-height: 50px; font-size: 14.5px; }
+body.care-mode .note { font-size: 11.5px; }
+body.care-mode .veh-card b { font-size: 15px; }
+body.care-mode .veh-fact b { font-size: 13px; }
+body.care-mode .veh-fact span { font-size: 11px; }
+body.care-mode .veh-gear { font-size: 11px; }
+body.care-mode .veh-charge-top { font-size: 12px; }
+body.care-mode .cd-title { font-size: 26px; }
+body.care-mode .cd-desc { font-size: 13px; }
+body.care-mode .cd-cancel { font-size: 16px; min-height: 52px; }
+body.care-mode .cd-hint { font-size: 10.5px; }
+body.care-mode .dm-title h2 { font-size: 20px; }
+body.care-mode .dm-title p { font-size: 12px; }
+body.care-mode .tl-txt b { font-size: 14.5px; }
+body.care-mode .tl-txt span { font-size: 11.5px; }
+body.care-mode .dm-res-head b { font-size: 15px; }
+body.care-mode .dm-res-head span { font-size: 11px; }
+body.care-mode .res-row b { font-size: 13px; }
+body.care-mode .res-row span { font-size: 11px; }
+body.care-mode .veh-alert b { font-size: 13px; }
+body.care-mode .veh-alert span { font-size: 11.5px; }
+body.care-mode .call-status { font-size: 13px; }
+body.care-mode .call-timer { font-size: 24px; }
+body.care-mode .call-tag { font-size: 12px; }
+body.care-mode .juris-node { font-size: 13.5px; }
+body.care-mode .role-card b { font-size: 13.5px; }
+body.care-mode .role-card span { font-size: 11px; }
+body.care-mode .perm-table { font-size: 11px; }
+body.care-mode .er-name { font-size: 22px; }
+body.care-mode .er-sub { font-size: 12px; }
+body.care-mode .er-tag { font-size: 10.5px; }
+body.care-mode .form-row label { font-size: 13px; }
+body.care-mode .form-row input { font-size: 14px; }
+body.care-mode .toast { font-size: 13px; }
+body.care-mode .sc-panel h2 { font-size: 20px; }
+body.care-mode .sc-panel > p { font-size: 12.5px; }
+body.care-mode .sc-panel .sc-hint { font-size: 10px; }
+body.care-mode .sos-radar span { animation: none; opacity: .16; }
+
+.care-banner > span { display: block; flex: 1; }
+.sos-btn:focus-visible { border-radius: 50%; outline-offset: 4px; }

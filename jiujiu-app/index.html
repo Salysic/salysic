@@ -55,13 +55,15 @@
       </nav>
 
       <div class="layer" id="pageLayer"></div>
-      <div class="layer dispatch-layer" id="dispatchLayer"></div>
+      <div class="layer dispatch-layer" id="dispatchLayer" role="dialog" aria-modal="true" aria-label="急救调度进度"></div>
       <div class="layer device-alert-layer" id="deviceAlertLayer"></div>
-      <div class="layer legal-layer" id="legalLayer"></div>
-      <div class="layer call-layer" id="callLayer"></div>
-      <div class="layer countdown-layer" id="countdownLayer"></div>
+      <div class="layer legal-layer" id="legalLayer" role="dialog" aria-modal="true" aria-label="法律声明与免责协议"></div>
+      <div class="layer call-layer" id="callLayer" role="dialog" aria-modal="true" aria-label="通话中"></div>
+      <div class="layer countdown-layer" id="countdownLayer" role="dialog" aria-modal="true" aria-label="呼救倒计时"></div>
+      <div class="layer sos-confirm-layer" id="sosConfirmLayer" role="dialog" aria-modal="true" aria-label="确认呼救"></div>
       <div class="layer sheet-layer" id="sheetLayer"></div>
-      <div class="toast" id="toast"></div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      <div class="sr-only" id="srLive" role="status" aria-live="assertive" aria-atomic="true"></div>
     </div>
     <div class="phone__btn phone__btn--l1"></div>
     <div class="phone__btn phone__btn--l2"></div>
