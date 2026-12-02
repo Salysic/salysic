@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "\u6551\u5728\u8eab\u8fb9",
+    "slug": "jiujiu",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "救在身边需要使用你的位置，以便派发最近的急救资源。"
+        }
+      ]
+    ],
+    "scheme": "jiujiu"
+  }
+}
