@@ -1,0 +1,23 @@
+node_modules/
+target/
+__pycache__/
+.env
+dist/
+*.log
+.DS_Store
+
+# Expo / React Native
+.expo/
+web-build/
+*.jks
+*.p12
+*.key
+*.mobileprovision
+
+# Local data & caches
+*.db
+*.sqlite
+*.sqlite3
+jiujiu-data/
+expo-export/
+.tmp/
