@@ -174,6 +174,48 @@
   const saveVol = () => Store.set(VOL_KEY, volState);
   const saveAed = () => Store.set(AED_KEY, aedState);
 
+  /* ================= PWA 与离线同步 ================= */
+  let installPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    installPrompt = e;
+  });
+
+  function outboxPending() {
+    return window.JJ_API ? window.JJ_API.pending() : 0;
+  }
+
+  function syncNow(silent) {
+    if (!window.JJ_API) return;
+    window.JJ_API.flush().then((r) => {
+      if (silent) return;
+      if (r.mode === 'local') toast('演示环境：' + r.pending + ' 条记录已保存在本机，接入后端后自动上传');
+      else if (r.mode === 'empty') toast('没有待同步记录');
+      else if (r.mode === 'offline') toast('当前离线，恢复网络后会自动同步');
+      else toast('已同步 ' + r.synced + ' 条，剩余 ' + r.pending + ' 条');
+      if (state.tab === 'profile') renderProfile();
+    });
+  }
+
+  window.addEventListener('online', () => {
+    document.body.classList.remove('is-offline');
+    announce('网络已恢复');
+    toast('网络已恢复，正在同步离线记录');
+    syncNow(true);
+  });
+
+  window.addEventListener('offline', () => {
+    document.body.classList.add('is-offline');
+    toast('网络已断开，离线急救卡仍可打开');
+    announce('网络已断开，已缓存内容与离线急救卡仍可查看');
+  });
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => { /* 离线能力不可用时静默降级 */ });
+    });
+  }
+
   /* ================= 关怀模式与无障碍 ================= */
 
   function careOn() {
@@ -318,6 +360,7 @@
           ${icon('users')}
           <span><b>关怀模式已开启</b><span>更大字号 · 更高对比 · 点此关闭</span></span>
         </button>
+        <div class="offline-tip">${icon('wifi-off')}当前离线 · 已缓存内容与急救卡仍可查看</div>
         <div class="stat-row">
           <div class="stat"><b>${sc.aedDist}</b><span>最近 AED</span></div>
           <div class="stat"><b class="green">${sc.volCount}<em>人</em></b><span>志愿者在线</span></div>
@@ -793,6 +836,16 @@
             <span class="list-main"><b>位置与隐私</b><span>仅呼救时共享精准位置</span></span>
             <span class="chev">${icon('chevron-right')}</span>
           </button>
+          <button class="list-row" data-action="sync-now" style="width:100%;text-align:left">
+            <span class="list-ic li-teal">${icon('refresh')}</span>
+            <span class="list-main"><b>数据同步</b><span>${outboxPending() ? '本机待同步 ' + outboxPending() + ' 条 · 点此立即同步' : '所有记录已同步'}</span></span>
+            <span class="chev">${icon('chevron-right')}</span>
+          </button>
+          <button class="list-row" data-action="install-app" style="width:100%;text-align:left">
+            <span class="list-ic li-blue">${icon('download')}</span>
+            <span class="list-main"><b>添加到主屏幕</b><span>离线也能打开，像 App 一样使用</span></span>
+            <span class="chev">${icon('chevron-right')}</span>
+          </button>
           <button class="list-row" data-action="toast" data-msg="救在身边 v1.0 · 公益赛道演示版" style="width:100%;text-align:left">
             <span class="list-ic li-violet">${icon('info')}</span>
             <span class="list-main"><b>关于我们</b><span>让每一次呼救，都有人回应</span></span>
@@ -970,7 +1023,7 @@
         </div>
         <div class="er-foot">如遇紧急情况，请扫码或联系家属：李秀兰 138 **** 6621 · 陈刚 139 **** 0318</div>
       </div>
-      <div class="note">急救卡数据来自本机健康档案，呼救时经授权同步给急救人员。</div>
+      <div class="note">急救卡与页面已缓存到本机，断网也可打开；数据来自本机健康档案，呼救时经授权同步给急救人员。</div>
       <div class="page-cta"><button class="btn btn-primary" data-action="download-card">${icon('download')}保存到手机 / 锁屏</button></div>
     `);
   }
@@ -1043,6 +1096,7 @@
 
   function agreeLegal() {
     Store.set(LEGAL_KEY, { version: LEGAL_VERSION, ts: new Date().toISOString(), scope: ['location', 'health', 'contacts'] });
+    if (window.JJ_API) window.JJ_API.enqueue('consent.accepted', { version: LEGAL_VERSION, ts: new Date().toISOString() });
     closeLegal();
     announce('已同意协议，可以发起呼救');
     toast('已同意《法律声明与免责协议》');
@@ -1930,6 +1984,7 @@
     const today = new Date().toISOString().slice(0, 10);
     aedState[id] = { lastCheck: today, by: volSelf().name };
     saveAed();
+    if (window.JJ_API) window.JJ_API.enqueue('aed.inspection', { aedId: id, place: a.place, lastCheck: today, by: volSelf().name });
     openAed(id);
     announce(a.name + ' 巡检已上报，设备状态正常');
     toast('巡检已上报：' + a.name);
@@ -2128,6 +2183,7 @@
         if (!volState.duty) { toast('请先开启值守再接单'); break; }
         volState.accepted.push(t.id);
         saveVol();
+        if (window.JJ_API) window.JJ_API.enqueue('volunteer.task.accepted', { taskId: t.id, place: t.place });
         openVolunteer();
         toast('已接单，请按约定时间到达并签到');
         break;
@@ -2139,6 +2195,7 @@
         volState.done.push(t.id);
         volState.hours = Math.round((volState.hours + t.hours) * 10) / 10;
         saveVol();
+        if (window.JJ_API) window.JJ_API.enqueue('volunteer.task.completed', { taskId: t.id, place: t.place, hours: t.hours });
         openVolunteer();
         toast('任务已完成，服务时长 +' + t.hours + ' 小时');
         break;
@@ -2186,6 +2243,16 @@
         toast('已切换至「' + SCENARIOS[key].label + '」场景，救援资源已更新');
         break;
       }
+      case 'sync-now': syncNow(false); break;
+      case 'install-app':
+        if (installPrompt) {
+          installPrompt.prompt();
+          installPrompt.userChoice.then(() => { installPrompt = null; });
+          toast('已发起安装，请在浏览器提示中确认');
+        } else {
+          toast('请使用浏览器菜单「添加到主屏幕」安装');
+        }
+        break;
       case 'toggle-offline': {
         el.classList.toggle('is-on');
         toast(el.classList.contains('is-on') ? '已开启离线急救卡，可在锁屏查看' : '已关闭离线急救卡');

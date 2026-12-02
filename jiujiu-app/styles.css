@@ -1464,3 +1464,13 @@ body.care-mode .guide-head b { font-size: 13.5px; }
 body.care-mode .guide-body h3 { font-size: 21px; }
 body.care-mode .guide-body p { font-size: 13px; }
 body.care-mode .guide-tip { font-size: 11.5px; }
+
+/* 离线状态提示 */
+.offline-tip {
+  display: none; align-items: center; gap: 6px; margin-bottom: 10px;
+  padding: 9px 12px; border-radius: 11px; font-size: 9.5px; line-height: 1.5;
+  color: #8A5A00; background: #FFF8E8; border: 1px solid #F6E2B0;
+}
+body.is-offline .offline-tip { display: flex; }
+.offline-tip svg { width: 13px; height: 13px; flex: 0 0 auto; }
+body.care-mode .offline-tip { font-size: 11.5px; }

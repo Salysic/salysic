@@ -15,6 +15,7 @@ function makeApp() {
   const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8')
     .replace('<link rel="stylesheet" href="styles.css" />', '')
     .replace('<script src="data.js"></script>', '')
+    .replace('<script src="api.js"></script>', '')
     .replace('<script src="app.js"></script>', '');
   const errors = [];
   const vc = new VirtualConsole();
@@ -23,6 +24,7 @@ function makeApp() {
   const dom = new JSDOM(html, { url: 'http://localhost/', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc });
   const { window } = dom;
   window.eval(fs.readFileSync(path.join(dir, 'data.js'), 'utf8'));
+  window.eval(fs.readFileSync(path.join(dir, 'api.js'), 'utf8'));
   window.eval(fs.readFileSync(path.join(dir, 'app.js'), 'utf8'));
   return { window, document: window.document, errors };
 }
@@ -111,6 +113,19 @@ async function testApp() {
   check('可结束视频指导', !document.querySelector('#guideLayer').classList.contains('is-open'));
   click(document.querySelector('[data-action="close-dispatch"]'));
   await wait(420);
+
+  // 离线队列：协议 + 接单 + 完成 + 巡检
+  const pending = window.JJ_API.pending();
+  check('写操作进入离线队列', pending >= 3, 'pending=' + pending);
+  click(document.querySelector('.tab[data-tab="profile"]'));
+  await wait(120);
+  check('我的页展示待同步', txt('#view-profile').includes('待同步'));
+  let noBackend = '';
+  await window.JJ_API.request('/consent').catch((e) => { noBackend = e.code; });
+  check('无后端时不伪造请求成功', noBackend === 'NO_BACKEND');
+  click(document.querySelector('[data-action="sync-now"]'));
+  await wait(80);
+  check('同步按钮给出演示提示', document.querySelector('#toast').textContent.includes('接入后端后自动上传'));
 
   // 键盘呼救仍可用
   const sos = document.querySelector('.sos-btn');
