@@ -119,8 +119,8 @@ router.get('/audit', authRequired, security.requirePermission('audit.view'), (re
   rows = rows.filter((r) => !r.place_id || canPlace(req.user, r.place_id));
   if (req.query.action) rows = rows.filter((r) => r.action === req.query.action);
   if (req.query.entity) rows = rows.filter((r) => r.entity_type === req.query.entity);
-  if (req.query.from) rows = rows.filter((r) => r.created_at >= req.query.from);
-  if (req.query.to) rows = rows.filter((r) => r.created_at <= req.query.to);
+  if (req.query.from) rows = rows.filter((r) => r.created_at.slice(0, 10) >= req.query.from);
+  if (req.query.to) rows = rows.filter((r) => r.created_at.slice(0, 10) <= req.query.to);
   if (q) rows = rows.filter((r) => [r.action, r.entity_type, r.entity_id, r.user_name].some((v) => v && String(v).includes(q)));
   const total = rows.length;
   const items = rows.slice((page - 1) * pageSize, page * pageSize).map((r) => ({
@@ -143,8 +143,8 @@ router.get('/export/incidents.csv', authRequired, security.requirePermission('in
   let rows = db.get().prepare('SELECT * FROM incidents ORDER BY created_at DESC').all().filter((r) => canPlace(req.user, r.place_id));
   if (req.query.status) rows = rows.filter((r) => r.status === req.query.status);
   if (req.query.placeId) rows = rows.filter((r) => r.place_id === req.query.placeId);
-  if (req.query.from) rows = rows.filter((r) => r.created_at >= req.query.from);
-  if (req.query.to) rows = rows.filter((r) => r.created_at <= req.query.to);
+  if (req.query.from) rows = rows.filter((r) => r.created_at.slice(0, 10) >= req.query.from);
+  if (req.query.to) rows = rows.filter((r) => r.created_at.slice(0, 10) <= req.query.to);
   const header = ['事件编号', '辖区', '状态', '创建时间', '派车时间', '到达时间', '结案时间', '联系人', '联系电话', '症状'].join(',');
   const body = rows.map((r) => [
     r.public_no, r.place_id, r.status, r.created_at, r.dispatched_at, r.arrived_at, r.closed_at,
@@ -230,6 +230,13 @@ router.get('/notifications', authRequired, security.requirePermission('notificat
 router.get('/notifications/unread-count', authRequired, security.requirePermission('notification.view'), (req, res) => {
   const count = db.get().prepare('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL').get(req.user.id);
   res.json({ ok: true, data: { unread: Number(count.n) } });
+});
+
+router.post('/notifications/:id/read', authRequired, security.requirePermission('notification.view'), (req, res) => {
+  const row = db.get().prepare('SELECT * FROM notifications WHERE id = ? AND user_id = ?').get(req.params.id, req.user.id);
+  if (!row) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: '通知不存在' });
+  if (!row.read_at) db.get().prepare('UPDATE notifications SET read_at = ? WHERE id = ?').run(now(), row.id);
+  res.json({ ok: true, data: { id: row.id, read: true } });
 });
 
 router.post('/notifications/read', authRequired, security.requirePermission('notification.view'), (req, res) => {

@@ -28,8 +28,8 @@ router.get('/incidents', authRequired, security.requirePermission('incident.view
   let rows = db.get().prepare('SELECT * FROM incidents ORDER BY created_at DESC').all().filter((r) => canPlace(req.user, r.place_id));
   if (req.query.status) rows = rows.filter((r) => r.status === req.query.status);
   if (req.query.placeId) rows = rows.filter((r) => r.place_id === req.query.placeId);
-  if (req.query.from) rows = rows.filter((r) => r.created_at >= req.query.from);
-  if (req.query.to) rows = rows.filter((r) => r.created_at <= req.query.to);
+  if (req.query.from) rows = rows.filter((r) => r.created_at.slice(0, 10) >= req.query.from);
+  if (req.query.to) rows = rows.filter((r) => r.created_at.slice(0, 10) <= req.query.to);
   if (q) rows = rows.filter((r) => [r.public_no, r.contact_name, r.contact_phone].some((v) => v && String(v).includes(q)));
   const page = Math.max(1, Number(req.query.page) || 1);
   const pageSize = Math.max(1, Math.min(100, Number(req.query.pageSize) || 20));

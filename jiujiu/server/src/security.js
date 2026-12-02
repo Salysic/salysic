@@ -64,9 +64,9 @@ const ROLE_DEFAULTS = {
   region_admin: ALL.filter((p) => !['role.manage', 'setting.manage'].includes(p)),
   org_admin: [
     'dashboard.view', 'incident.view', 'incident.dispatch', 'incident.close', 'incident.export',
-    'vehicle.view', 'vehicle.command', 'volunteer.view', 'volunteer.verify', 'volunteer.edit',
+    'vehicle.view', 'vehicle.command', 'vehicle.edit', 'volunteer.view', 'volunteer.verify', 'volunteer.edit',
     'task.view', 'task.manage', 'aed.view', 'aed.inspect', 'aed.edit', 'place.view',
-    'user.view', 'notification.view', 'notification.send', 'audit.view'
+    'user.view', 'user.manage', 'notification.view', 'notification.send', 'audit.view'
   ],
   dispatcher: [
     'dashboard.view', 'incident.view', 'incident.dispatch', 'incident.close',

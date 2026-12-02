@@ -51,6 +51,18 @@ async function login(base, account, password) {
   assert.equal(r.status, 200, 'login failed: ' + JSON.stringify(r.json));
   return r.json.data.token;
 }
+async function patch(base, token, path, body) {
+  const res = await fetch(base + path, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+    body: JSON.stringify(body)
+  });
+  return { status: res.status, json: await res.json().catch(() => null) };
+}
+async function del(base, token, path) {
+  const res = await fetch(base + path, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
+  return { status: res.status, json: await res.json().catch(() => null) };
+}
 
 test('healthz 与静态后台', async () => {
   const { root, base, close } = await startServer();
@@ -194,6 +206,176 @@ test('健康档案乐观锁', async () => {
     const stale = await put(base, token, '/health', { name: '陈小满', age: '34', blood: 'A', allergy: '', history: '', meds: '' }, { ifMatch: version });
     assert.equal(stale.status, 409);
     assert.equal(stale.json.code, 'CONFLICT_VERSION');
+  } finally { await close(); }
+});
+
+test('自定义角色：细粒度权限与服务端强制校验', async () => {
+  const { base, close } = await startServer();
+  try {
+    const admin = await login(base, 'admin@jiujiu.cn', 'Admin12345');
+    const perms = await get(base, admin, '/admin/permissions');
+    assert.equal(perms.status, 200);
+    assert.ok(perms.json.data.modules.length >= 10, '权限模块应完整');
+
+    const role = await post(base, admin, '/admin/roles', { code: 'ops_viewer', name: '运营观察员', permissions: ['dashboard.view', 'incident.view'] });
+    assert.equal(role.status, 201, JSON.stringify(role.json));
+
+    const user = await post(base, admin, '/admin/users', {
+      name: '观察员', phone: '13912340001', password: 'Observe123', placeId: 'p-ty',
+      roles: [{ role: 'ops_viewer', placeId: 'p-ty' }]
+    });
+    assert.equal(user.status, 201, JSON.stringify(user.json));
+
+    const token = await login(base, '13912340001', 'Observe123');
+    const me = await get(base, token, '/auth/me');
+    assert.deepEqual(me.json.data.permissions.sort(), ['dashboard.view', 'incident.view'].sort());
+    assert.equal((await get(base, token, '/admin/overview')).status, 200);
+    const forbidden = await get(base, token, '/admin/users');
+    assert.equal(forbidden.status, 403);
+    assert.equal(forbidden.json.code, 'FORBIDDEN_PERMISSION');
+    assert.equal((await post(base, token, '/admin/roles', { name: '越权角色', permissions: ['user.view'] })).status, 403);
+  } finally { await close(); }
+});
+
+test('管理端事件调度、备注、结案与通知触达', async () => {
+  const { base, close } = await startServer();
+  try {
+    const citizen = await login(base, '13800000000', 'Citizen12345');
+    const created = await post(base, citizen, '/incidents', {
+      placeId: 'p-ty', lat: 38.146, lng: 114.571, symptoms: ['胸痛'], contactName: '陈小满', contactPhone: '13800000000'
+    });
+    assert.equal(created.status, 201);
+    const id = created.json.data.incident.id;
+    const publicNo = created.json.data.incident.publicNo;
+
+    const admin = await login(base, 'admin@jiujiu.cn', 'Admin12345');
+    const list = await get(base, admin, '/admin/incidents?q=' + publicNo);
+    assert.equal(list.status, 200);
+    assert.equal(list.json.data.total, 1);
+
+    const note = await post(base, admin, `/admin/incidents/${id}/note`, { note: '已联系家属' });
+    assert.equal(note.status, 200);
+    const detail = await get(base, admin, '/admin/incidents/' + id);
+    assert.ok(detail.json.data.timeline.some((t) => t.type === 'note'), '备注应进入时间线');
+    assert.ok(Array.isArray(detail.json.data.options.vehicles));
+
+    const closed = await post(base, admin, `/admin/incidents/${id}/close`, { note: '处置完成' });
+    assert.equal(closed.status, 200);
+    assert.equal(closed.json.data.status, 'closed');
+
+    const mine = await get(base, citizen, '/notifications');
+    assert.ok(mine.json.data.items.some((x) => x.type === 'incident.closed'), '居民应收到结案通知');
+    const adminN = await get(base, admin, '/admin/notifications?unread=1');
+    assert.ok(adminN.json.data.unread >= 1, '管理员应收到新呼救通知');
+    if (adminN.json.data.items.length) {
+      const read = await post(base, admin, '/admin/notifications/' + adminN.json.data.items[0].id + '/read', {});
+      assert.equal(read.status, 200);
+    }
+  } finally { await close(); }
+});
+
+test('资源管理：车辆/AED 增删改与辖区隔离', async () => {
+  const { base, close } = await startServer();
+  try {
+    const org = await login(base, 'org@jiujiu.cn', 'Org12345'); // p-ty
+    const created = await post(base, org, '/admin/vehicles', {
+      placeId: 'p-ty', name: '测试急救车', model: '纯电', battery: 88, lat: 38.146, lng: 114.571, range: 90, zone: '村口'
+    });
+    assert.equal(created.status, 201, JSON.stringify(created.json));
+    const vid = created.json.data.id;
+
+    const cross = await post(base, org, '/admin/vehicles', { placeId: 'p-yg', name: '跨区车' });
+    assert.equal(cross.status, 403);
+    assert.equal(cross.json.code, 'FORBIDDEN_SCOPE');
+
+    const aed = await post(base, org, '/admin/aeds', { placeId: 'p-ty', name: '测试 AED', address: '村卫生室', battery: 90 });
+    assert.equal(aed.status, 201);
+    const aid = aed.json.data.id;
+    const upd = await put(base, org, '/admin/aeds/' + aid, { name: '测试 AED（已改名）', status: 'normal' });
+    assert.equal(upd.status, 200);
+    const insp = await post(base, org, '/admin/aeds/' + aid + '/inspections', { result: 'fault', items: ['device_present'] });
+    assert.equal(insp.status, 201);
+    assert.equal(insp.json.data.result, 'fault');
+
+    assert.equal((await del(base, org, '/admin/vehicles/' + vid)).status, 200);
+    assert.equal((await del(base, org, '/admin/aeds/' + aid)).status, 200);
+  } finally { await close(); }
+});
+
+test('组织与用户管理：创建、禁用、启用', async () => {
+  const { base, close } = await startServer();
+  try {
+    const admin = await login(base, 'admin@jiujiu.cn', 'Admin12345');
+    const place = await post(base, admin, '/admin/places', { name: '测试社区', parentId: 'p-ty', type: 'community', centerLat: 38.15, centerLng: 114.58 });
+    assert.equal(place.status, 201, JSON.stringify(place.json));
+    const pid = place.json.data.id;
+
+    const user = await post(base, admin, '/admin/users', {
+      name: '新调度员', phone: '13912340002', password: 'Dispatch999', placeId: pid,
+      roles: [{ role: 'dispatcher', placeId: pid }]
+    });
+    assert.equal(user.status, 201, JSON.stringify(user.json));
+    const uid = user.json.data.id;
+    assert.ok((await login(base, '13912340002', 'Dispatch999')));
+
+    const disabled = await patch(base, admin, '/admin/users/' + uid, { disabled: true });
+    assert.equal(disabled.status, 200);
+    assert.equal((await post(base, null, '/auth/login', { account: '13912340002', password: 'Dispatch999' })).status, 401);
+
+    assert.equal((await patch(base, admin, '/admin/users/' + uid, { disabled: false })).status, 200);
+    assert.ok((await login(base, '13912340002', 'Dispatch999')));
+
+    const delPlace = await del(base, admin, '/admin/places/' + pid);
+    assert.equal(delPlace.status, 409, '仍有用户引用时不能删除辖区');
+    assert.equal(delPlace.json.code, 'PLACE_IN_USE');
+  } finally { await close(); }
+});
+
+test('通知发送与目标辖区校验', async () => {
+  const { base, close } = await startServer();
+  try {
+    const admin = await login(base, 'admin@jiujiu.cn', 'Admin12345');
+    const sent = await post(base, admin, '/admin/notifications', {
+      title: '调度演练通知', body: '今晚 20:00 进行系统演练', level: 'warning', placeId: 'p-sjz', roles: ['dispatcher']
+    });
+    assert.equal(sent.status, 201, JSON.stringify(sent.json));
+    assert.ok(sent.json.data.sent >= 1);
+
+    const dispatch = await login(base, 'dispatch@jiujiu.cn', 'Dispatch12345');
+    const inbox = await get(base, dispatch, '/admin/notifications?pageSize=50');
+    assert.ok(inbox.json.data.items.some((n) => n.title === '调度演练通知'));
+
+    const citizen = await login(base, '13800000000', 'Citizen12345');
+    const denied = await post(base, citizen, '/admin/notifications', { title: '越权通知' });
+    assert.equal(denied.status, 403);
+  } finally { await close(); }
+});
+
+test('系统设置、地图配置与数据清理', async () => {
+  const { base, close } = await startServer();
+  try {
+    const org = await login(base, 'org@jiujiu.cn', 'Org12345');
+    assert.equal((await get(base, org, '/admin/settings')).status, 403);
+
+    const admin = await login(base, 'admin@jiujiu.cn', 'Admin12345');
+    const saved = await put(base, admin, '/admin/settings', { amapKey: 'test-amap-key', amapSecurityCode: 'test-secret', pushEnabled: true });
+    assert.equal(saved.status, 200);
+    const cfg = await get(base, admin, '/admin/map-config');
+    assert.equal(cfg.json.data.key, 'test-amap-key');
+
+    const citizen = await login(base, '13800000000', 'Citizen12345');
+    await post(base, citizen, '/incidents', { placeId: 'p-ty', lat: 38.146, lng: 114.571, symptoms: ['晕厥'] });
+    const before = await get(base, admin, '/admin/incidents');
+    assert.ok(before.json.data.total >= 1);
+
+    const wrong = await post(base, admin, '/admin/maintenance/clear', { confirm: 'NO', targets: ['incidents'] });
+    assert.equal(wrong.status, 400);
+    const cleared = await post(base, admin, '/admin/maintenance/clear', { confirm: 'CLEAR', targets: ['incidents', 'notifications'] });
+    assert.equal(cleared.status, 200);
+    const after = await get(base, admin, '/admin/incidents');
+    assert.equal(after.json.data.total, 0);
+    const inbox = await get(base, citizen, '/notifications');
+    assert.equal(inbox.json.data.items.length, 0);
   } finally { await close(); }
 });
 
