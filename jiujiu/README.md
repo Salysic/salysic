@@ -58,7 +58,7 @@ cd server
 npm install
 npm start          # 监听 http://localhost:8000（默认 SQLite）
 # 使用 PostgreSQL
-DATABASE_URL='postgresql://user:pass@host:5432/db?sslmode=disable' npm start
+DATABASE_URL='postgresql://user:pass@host:5432/db?sslmode=require' npm start
 # 测试
 npm test           # SQLite 9/9 集成测试
 npm run test:pg    # PostgreSQL（pg-mem）9/9 集成测试
@@ -95,6 +95,6 @@ npx expo export --platform android --output-dir /tmp/expo-export --clear   # 打
 
 - 无法在本环境产出签名 APK / IPA，需 `npx eas-cli build`（EAS 云构建）。
 - 线上默认使用阿里云 RDS PostgreSQL（`DATABASE_URL` 由部署运行时环境注入）；本地未设置时退回 SQLite，数据位于 TMPDIR，重启回到种子数据。
-- 当前 RDS 实例 **SSL 未开启**，连接串使用 `sslmode=disable`；开启 SSL 后改为 `sslmode=require` 重新部署即可，`pg_worker` 已支持。
+- RDS PostgreSQL 已开启 SSL 链路加密，线上使用 `sslmode=require`（TLSv1.3）；如需校验服务端证书可改为 `verify-full` 并挂载 CA 证书。
 - 真实 120 / 短信 / 视频 / BLE 未接入，相关流程为模拟。
 - 地图为归一化示意图，未接入原生地图 SDK。
