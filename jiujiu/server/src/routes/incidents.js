@@ -1,0 +1,216 @@
+'use strict';
+const express = require('express');
+const db = require('../db');
+const { authRequired, requireRole, canPlace, audit, id, now, idempotency } = require('../middleware/auth');
+const events = require('../events');
+const notify = require('../notify');
+
+const router = express.Router();
+
+const ADMIN_ROLES = ['platform_admin', 'region_admin', 'org_admin', 'dispatcher'];
+
+function haversine(a, b, c, d) {
+  if ([a, b, c, d].some((v) => typeof v !== 'number')) return 999;
+  const R = 6371;
+  const dLat = (c - a) * Math.PI / 180;
+  const dLng = (d - b) * Math.PI / 180;
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(a * Math.PI / 180) * Math.cos(c * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+
+function incidentView(row) {
+  const dispatch = db.get().prepare('SELECT d.*, v.name AS vehicle_name, v.battery AS vehicle_battery, v.supplies_json FROM dispatches d LEFT JOIN vehicles v ON v.id = d.vehicle_id WHERE d.incident_id = ? ORDER BY d.created_at DESC LIMIT 1').get(row.id);
+  const volunteer = dispatch && dispatch.volunteer_id
+    ? db.get().prepare('SELECT v.id,v.level,u.name FROM volunteers v JOIN users u ON u.id = v.user_id WHERE v.id = ?').get(dispatch.volunteer_id)
+    : null;
+  const timeline = db.get().prepare('SELECT * FROM dispatch_events WHERE incident_id = ? ORDER BY seq ASC').all(row.id);
+  const place = db.get().prepare('SELECT name FROM places WHERE id = ?').get(row.place_id);
+  return {
+    id: row.id, publicNo: row.public_no, source: row.source, placeId: row.place_id,
+    place: place ? place.name : '', status: row.status,
+    location: { lat: row.lat, lng: row.lng, accuracy: row.accuracy_m },
+    symptoms: JSON.parse(row.symptoms_json || '[]'),
+    contact: { name: row.contact_name, phone: row.contact_phone },
+    createdAt: row.created_at, dispatchedAt: row.dispatched_at, arrivedAt: row.arrived_at, closedAt: row.closed_at,
+    version: row.version,
+    dispatch: dispatch ? {
+      id: dispatch.id, status: dispatch.status, etaMinutes: dispatch.eta_minutes,
+      vehicle: dispatch.vehicle_id ? { id: dispatch.vehicle_id, name: dispatch.vehicle_name, battery: dispatch.vehicle_battery, supplies: JSON.parse(dispatch.supplies_json || '{}') } : null,
+      volunteer: volunteer ? { id: volunteer.id, name: volunteer.name, level: volunteer.level } : null
+    } : null,
+    timeline: timeline.map((t) => ({ seq: t.seq, type: t.type, at: t.created_at, payload: JSON.parse(t.payload_json || '{}') }))
+  };
+}
+
+function addEvent(incidentId, type, actorId, payload) {
+  const seq = (db.get().prepare('SELECT COALESCE(MAX(seq),0)+1 AS n FROM dispatch_events WHERE incident_id = ?').get(incidentId).n);
+  db.get().prepare('INSERT INTO dispatch_events (id,incident_id,seq,type,actor_id,payload_json,created_at) VALUES (?,?,?,?,?,?,?)')
+    .run(id('evt'), incidentId, seq, type, actorId || null, JSON.stringify(payload || {}), now());
+  return seq;
+}
+
+function pickVehicle(placeId, lat, lng) {
+  const pool = db.get().prepare("SELECT * FROM vehicles WHERE place_id = ? AND battery > 40 AND status IN ('patrol','idle')").all(placeId);
+  const candidates = pool.map((v) => ({
+    v, dist: haversine(lat, lng, v.lat, v.lng)
+  })).sort((a, b) => a.dist - b.dist);
+  return candidates.length ? candidates[0] : null;
+}
+
+function pickVolunteer(placeId) {
+  return db.get().prepare("SELECT * FROM volunteers WHERE place_id = ? AND duty = 1 AND pending = 0 AND status = 'online' ORDER BY hours_total DESC LIMIT 1").get(placeId);
+}
+
+function dispatchIncident(incident, actorId, forcedVehicleId) {
+  let chosen = null;
+  if (forcedVehicleId) {
+    const v = db.get().prepare('SELECT * FROM vehicles WHERE id = ?').get(forcedVehicleId);
+    if (!v) return { error: { status: 404, code: 'VEHICLE_NOT_FOUND', message: '车辆不存在' } };
+    if (v.battery <= 40) return { error: { status: 409, code: 'VEHICLE_LOW_BATTERY', message: '车辆电量低于 40%，不能派车' } };
+    if (v.status === 'charging') return { error: { status: 409, code: 'VEHICLE_CHARGING', message: '车辆正在充电，不能派车' } };
+    chosen = { v, dist: haversine(incident.lat, incident.lng, v.lat, v.lng) };
+  } else {
+    chosen = pickVehicle(incident.place_id, incident.lat, incident.lng);
+  }
+  if (!chosen) return { error: { status: 409, code: 'NO_VEHICLE_AVAILABLE', message: '当前无可用急救车，已通知属地志愿者' } };
+
+  const eta = Math.max(1, Math.min(10, Math.round(chosen.dist / 0.5)));
+  const vol = pickVolunteer(incident.place_id);
+  const dispatchId = id('dsp');
+  db.get().prepare('INSERT INTO dispatches (id,incident_id,vehicle_id,volunteer_id,status,eta_minutes,accepted_at,created_at) VALUES (?,?,?,?,?,?,?,?)')
+    .run(dispatchId, incident.id, chosen.v.id, vol ? vol.id : null, 'enroute', eta, now(), now());
+  db.get().prepare("UPDATE vehicles SET status = 'dispatching', eta_minutes = ?, updated_at = ? WHERE id = ?").run(eta, now(), chosen.v.id);
+  db.get().prepare("UPDATE incidents SET status = 'dispatched', dispatched_at = ?, version = version + 1 WHERE id = ?").run(now(), incident.id);
+  db.get().prepare('INSERT INTO vehicle_commands (id,vehicle_id,incident_id,command,status,actor_id,created_at) VALUES (?,?,?,?,?,?,?)')
+    .run(id('cmd'), chosen.v.id, incident.id, 'dispatch', 'accepted', actorId || null, now());
+  addEvent(incident.id, 'dispatched', actorId, { vehicle: chosen.v.name, eta, volunteer: vol ? vol.id : null });
+  const updated = db.get().prepare('SELECT * FROM incidents WHERE id = ?').get(incident.id);
+  events.publish('incident.updated', incident.place_id, { incident: incidentView(updated) });
+  events.publish('vehicle.updated', incident.place_id, { vehicleId: chosen.v.id, status: 'dispatching' });
+  return { dispatchId, vehicle: chosen.v, eta, volunteer: vol || null };
+}
+
+router.post('/incidents', authRequired, idempotency, (req, res) => {
+  const b = req.body || {};
+  const placeId = b.placeId || b.place_id || 'p-ty';
+  if (!canPlace(req.user, placeId)) return res.status(403).json({ ok: false, code: 'FORBIDDEN_SCOPE', message: '无权在该辖区呼救' });
+  const place = db.get().prepare('SELECT * FROM places WHERE id = ?').get(placeId);
+  if (!place) return res.status(400).json({ ok: false, code: 'VALIDATION_FAILED', message: '辖区不存在' });
+  const lat = typeof b.lat === 'number' ? b.lat : (place.center_lat || 0);
+  const lng = typeof b.lng === 'number' ? b.lng : (place.center_lng || 0);
+  const incidentId = id('inc');
+  const publicNo = 'JJ' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + String(Math.floor(Math.random() * 9000) + 1000);
+  db.get().prepare(`INSERT INTO incidents (id,public_no,source,reporter_id,place_id,lat,lng,accuracy_m,symptoms_json,contact_name,contact_phone,status,consent_version,version,created_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .run(incidentId, publicNo, b.source || 'app_sos', req.user.id, placeId, lat, lng, b.accuracy || null,
+      JSON.stringify(b.symptoms || []), b.contactName || req.user.name, b.contactPhone || req.user.phone, 'created', b.consentVersion || null, 1, now());
+  const incident = db.get().prepare('SELECT * FROM incidents WHERE id = ?').get(incidentId);
+  addEvent(incidentId, 'created', req.user.id, { source: b.source || 'app_sos' });
+  const result = dispatchIncident(incident, req.user.id, null);
+  audit(req.user.id, 'incident.create', 'incident', incidentId, placeId, { publicNo });
+  const view = incidentView(db.get().prepare('SELECT * FROM incidents WHERE id = ?').get(incidentId));
+  notify.notifyPlaceStaff(placeId, {
+    type: 'incident.created', level: 'critical',
+    title: '新呼救 ' + publicNo,
+    body: place.name + ' · ' + (b.symptoms || []).join('/') + ' · ' + (b.contactName || req.user.name),
+    entityType: 'incident', entityId: incidentId
+  }, ['incident.view']);
+  notify.notifyUsers([req.user.id], {
+    type: 'incident.dispatched', level: 'info',
+    title: result.error ? '呼救已受理，正在协调车辆' : '急救车已派出',
+    body: result.error ? '当前无可用急救车，已通知属地志愿者协助。' : (result.vehicle.name + ' 预计 ' + result.eta + ' 分钟到达。'),
+    entityType: 'incident', entityId: incidentId, placeId
+  });
+  if (result.volunteer) {
+    const vu = db.get().prepare('SELECT user_id FROM volunteers WHERE id = ?').get(result.volunteer.id);
+    if (vu) {
+      notify.notifyUsers([vu.user_id], {
+        type: 'dispatch.assigned', level: 'critical', title: '邻里急救协助请求',
+        body: '请前往 ' + place.name + ' 协助处置事件 ' + publicNo,
+        entityType: 'incident', entityId: incidentId, placeId
+      });
+    }
+  }
+  if (result.error) {
+    return res.status(202).json({ ok: true, data: { incident: view, warning: result.error } });
+  }
+  res.status(201).json({ ok: true, data: { incident: view, dispatch: view.dispatch } });
+});
+
+router.get('/incidents', authRequired, (req, res) => {
+  const isAdmin = req.user.roles.some((r) => ADMIN_ROLES.includes(r.role));
+  const mine = req.query.mine === '1' || !isAdmin;
+  const rows = mine
+    ? db.get().prepare('SELECT * FROM incidents WHERE reporter_id = ? ORDER BY created_at DESC LIMIT 50').all(req.user.id)
+    : db.get().prepare('SELECT * FROM incidents ORDER BY created_at DESC LIMIT 100').all().filter((r) => canPlace(req.user, r.place_id));
+  res.json({ ok: true, data: { items: rows.map(incidentView) } });
+});
+
+router.get('/incidents/:id', authRequired, (req, res) => {
+  const row = db.get().prepare('SELECT * FROM incidents WHERE id = ?').get(req.params.id);
+  if (!row) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: '事件不存在' });
+  const isAdmin = req.user.roles.some((r) => ADMIN_ROLES.includes(r.role));
+  if (row.reporter_id !== req.user.id && !(isAdmin && canPlace(req.user, row.place_id))) {
+    return res.status(403).json({ ok: false, code: 'FORBIDDEN_SCOPE', message: '无权查看该事件' });
+  }
+  res.json({ ok: true, data: incidentView(row) });
+});
+
+router.post('/incidents/:id/cancel', authRequired, (req, res) => {
+  const row = db.get().prepare('SELECT * FROM incidents WHERE id = ?').get(req.params.id);
+  if (!row) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: '事件不存在' });
+  if (row.reporter_id !== req.user.id && !req.user.roles.some((r) => ADMIN_ROLES.includes(r.role))) {
+    return res.status(403).json({ ok: false, code: 'FORBIDDEN_ROLE', message: '无权取消该事件' });
+  }
+  if (['closed', 'cancelled'].includes(row.status)) return res.status(409).json({ ok: false, code: 'CONFLICT_INCIDENT_STATE', message: '事件已结束' });
+  db.get().prepare("UPDATE incidents SET status='cancelled', cancel_reason=?, version=version+1 WHERE id=?").run((req.body || {}).reason || 'user_cancelled', row.id);
+  const dispatch = db.get().prepare('SELECT * FROM dispatches WHERE incident_id = ? ORDER BY created_at DESC LIMIT 1').get(row.id);
+  if (dispatch && dispatch.vehicle_id) {
+    db.get().prepare("UPDATE vehicles SET status='patrol', eta_minutes=NULL, updated_at=? WHERE id=?").run(now(), dispatch.vehicle_id);
+  }
+  addEvent(row.id, 'cancelled', req.user.id, { reason: (req.body || {}).reason || 'user_cancelled' });
+  events.publish('incident.updated', row.place_id, { incident: incidentView(db.get().prepare('SELECT * FROM incidents WHERE id=?').get(row.id)) });
+  audit(req.user.id, 'incident.cancel', 'incident', row.id, row.place_id, {});
+  res.json({ ok: true, data: incidentView(db.get().prepare('SELECT * FROM incidents WHERE id=?').get(row.id)) });
+});
+
+router.post('/incidents/:id/dispatch', authRequired, requireRole(...ADMIN_ROLES), (req, res) => {
+  const row = db.get().prepare('SELECT * FROM incidents WHERE id = ?').get(req.params.id);
+  if (!row) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: '事件不存在' });
+  if (!canPlace(req.user, row.place_id)) return res.status(403).json({ ok: false, code: 'FORBIDDEN_SCOPE', message: '无权调度该辖区' });
+  if (!['created', 'dispatched'].includes(row.status)) return res.status(409).json({ ok: false, code: 'CONFLICT_INCIDENT_STATE', message: '当前状态不可派车' });
+  const result = dispatchIncident(row, req.user.id, (req.body || {}).vehicleId || null);
+  if (result.error) return res.status(result.error.status).json({ ok: false, code: result.error.code, message: result.error.message });
+  audit(req.user.id, 'incident.dispatch', 'incident', row.id, row.place_id, { vehicle: result.vehicle.id });
+  res.json({ ok: true, data: incidentView(db.get().prepare('SELECT * FROM incidents WHERE id=?').get(row.id)) });
+});
+
+router.post('/incidents/:id/arrive', authRequired, (req, res) => {
+  const row = db.get().prepare('SELECT * FROM incidents WHERE id = ?').get(req.params.id);
+  if (!row) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: '事件不存在' });
+  const isAdmin = req.user.roles.some((r) => ADMIN_ROLES.includes(r.role));
+  if (row.reporter_id !== req.user.id && !(isAdmin && canPlace(req.user, row.place_id))) return res.status(403).json({ ok: false, code: 'FORBIDDEN_SCOPE', message: '无权操作该事件' });
+  if (!['dispatched', 'enroute'].includes(row.status)) return res.status(409).json({ ok: false, code: 'CONFLICT_INCIDENT_STATE', message: '当前状态不可标记到达' });
+  db.get().prepare("UPDATE incidents SET status='arrived', arrived_at=?, version=version+1 WHERE id=?").run(now(), row.id);
+  const dispatch = db.get().prepare('SELECT * FROM dispatches WHERE incident_id=? ORDER BY created_at DESC LIMIT 1').get(row.id);
+  if (dispatch && dispatch.vehicle_id) db.get().prepare("UPDATE vehicles SET status='on_scene', updated_at=? WHERE id=?").run(now(), dispatch.vehicle_id);
+  addEvent(row.id, 'arrived', req.user.id, {});
+  events.publish('incident.updated', row.place_id, { incident: incidentView(db.get().prepare('SELECT * FROM incidents WHERE id=?').get(row.id)) });
+  res.json({ ok: true, data: incidentView(db.get().prepare('SELECT * FROM incidents WHERE id=?').get(row.id)) });
+});
+
+router.post('/incidents/:id/close', authRequired, (req, res) => {
+  const row = db.get().prepare('SELECT * FROM incidents WHERE id = ?').get(req.params.id);
+  if (!row) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: '事件不存在' });
+  const isAdmin = req.user.roles.some((r) => ADMIN_ROLES.includes(r.role));
+  if (row.reporter_id !== req.user.id && !(isAdmin && canPlace(req.user, row.place_id))) return res.status(403).json({ ok: false, code: 'FORBIDDEN_SCOPE', message: '无权操作该事件' });
+  if (!['arrived', 'dispatched', 'enroute'].includes(row.status)) return res.status(409).json({ ok: false, code: 'CONFLICT_INCIDENT_STATE', message: '当前状态不可关闭' });
+  db.get().prepare("UPDATE incidents SET status='closed', closed_at=?, version=version+1 WHERE id=?").run(now(), row.id);
+  const dispatch = db.get().prepare('SELECT * FROM dispatches WHERE incident_id=? ORDER BY created_at DESC LIMIT 1').get(row.id);
+  if (dispatch && dispatch.vehicle_id) db.get().prepare("UPDATE vehicles SET status='patrol', eta_minutes=NULL, updated_at=? WHERE id=?").run(now(), dispatch.vehicle_id);
+  addEvent(row.id, 'closed', req.user.id, {});
+  events.publish('incident.updated', row.place_id, { incident: incidentView(db.get().prepare('SELECT * FROM incidents WHERE id=?').get(row.id)) });
+  res.json({ ok: true, data: incidentView(db.get().prepare('SELECT * FROM incidents WHERE id=?').get(row.id)) });
+});
+
+module.exports = { router, incidentView, dispatchIncident, pickVehicle, addEvent, haversine };
