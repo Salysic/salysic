@@ -5,39 +5,39 @@
   /* ================= 数据 ================= */
   const SCENARIOS = {
     village: {
-      key: 'village', label: '乡村', icon: 'home', place: '青山村', sub: '湖南 · 青山村 · 信号良好',
-      clinic: '青山村卫生室', doctor: '李建国', doctorRole: '村医 · 全科 · 15 年经验',
-      aed: '村委党群服务中心', aedDist: '450m',
+      key: 'village', label: '乡村', icon: 'home', place: '塔元庄村', sub: '河北 · 石家庄 · 正定县 · 信号良好',
+      clinic: '塔元庄村卫生室', doctor: '李建国', doctorRole: '村医 · 全科 · 15 年经验',
+      aed: '塔元庄村党群服务中心', aedDist: '450m',
       vol: '张桂芳', volRole: '持证急救员 · 邻里互助员',
       volCount: 8, resp: '4分20秒', eta: '3',
       resources: [
-        { type: 'aed', name: '村委党群服务中心 · AED', meta: 'AED · 24 小时可取', dist: '450m', time: '5 分钟' },
+        { type: 'aed', name: '塔元庄村党群服务中心 · AED', meta: 'AED · 24 小时可取', dist: '450m', time: '5 分钟' },
         { type: 'vol', name: '张桂芳', meta: '持证急救员 · 在线', dist: '300m', time: '3 分钟' },
-        { type: 'clinic', name: '青山村卫生室', meta: '村医 李建国 · 值守中', dist: '800m', time: '6 分钟' }
+        { type: 'clinic', name: '塔元庄村卫生室', meta: '村医 李建国 · 值守中', dist: '800m', time: '6 分钟' }
       ]
     },
     community: {
-      key: 'community', label: '社区', icon: 'users', place: '阳光社区', sub: '成都 · 阳光社区 · 信号良好',
+      key: 'community', label: '社区', icon: 'users', place: '阳光社区', sub: '河北 · 石家庄 · 裕华区 · 信号良好',
       clinic: '阳光社区卫生服务站', doctor: '王雪梅', doctorRole: '全科医生 · 社区值守',
-      aed: '社区党群服务中心', aedDist: '200m',
+      aed: '阳光社区党群服务中心', aedDist: '200m',
       vol: '刘洋', volRole: '红十字急救员 · 物业',
       volCount: 12, resp: '3分50秒', eta: '2',
       resources: [
-        { type: 'aed', name: '社区党群服务中心 · AED', meta: 'AED · 24 小时可取', dist: '200m', time: '3 分钟' },
+        { type: 'aed', name: '阳光社区党群服务中心 · AED', meta: 'AED · 24 小时可取', dist: '200m', time: '3 分钟' },
         { type: 'vol', name: '刘洋', meta: '红十字急救员 · 在线', dist: '150m', time: '2 分钟' },
         { type: 'clinic', name: '阳光社区卫生服务站', meta: '全科医生 王雪梅 · 值守中', dist: '600m', time: '5 分钟' }
       ]
     },
     campus: {
-      key: 'campus', label: '校园', icon: 'book', place: '明德大学', sub: '武汉 · 明德大学 · 校园网',
-      clinic: '校医院急诊室', doctor: '陈志远', doctorRole: '急诊科医生 · 校医院',
+      key: 'campus', label: '校园', icon: 'book', place: '河北经贸大学', sub: '河北 · 石家庄 · 新华区 · 校园网',
+      clinic: '河北经贸大学校医院急诊室', doctor: '陈志远', doctorRole: '急诊科医生 · 校医院',
       aed: '图书馆一层大厅', aedDist: '180m',
       vol: '林可', volRole: '校园急救队 · 大三',
       volCount: 23, resp: '2分40秒', eta: '2',
       resources: [
         { type: 'aed', name: '图书馆一层大厅 · AED', meta: 'AED · 开放时间可取', dist: '180m', time: '2 分钟' },
         { type: 'vol', name: '林可', meta: '校园急救队 · 在线', dist: '220m', time: '2 分钟' },
-        { type: 'clinic', name: '校医院急诊室', meta: '急诊科医生 陈志远 · 值守中', dist: '500m', time: '4 分钟' }
+        { type: 'clinic', name: '河北经贸大学校医院急诊室', meta: '急诊科医生 陈志远 · 值守中', dist: '500m', time: '4 分钟' }
       ]
     }
   };
@@ -125,18 +125,18 @@
   /* 智能急救车（按场景配置，status: patrol 巡逻 / charging 充电 / dispatch 出警） */
   const VEHICLES = {
     village: [
-      { id: 'v1', name: '青山 01 号', model: '智能急救巡逻车 · 纯电', battery: 86, status: 'patrol', zone: '村委—中心小学', pos: { x: 62, y: 36 }, range: 82, speed: '8–12 km/h', eta: '2', supplies: { aed: 1, oxygen: 1, bandage: 2, stretcher: 1, kit: 1 } },
-      { id: 'v2', name: '青山 02 号', model: '智能急救巡逻车 · 纯电', battery: 41, status: 'patrol', zone: '东头—卫生室', pos: { x: 32, y: 60 }, range: 76, speed: '8–12 km/h', eta: '3', supplies: { aed: 1, oxygen: 1, bandage: 2, stretcher: 1, kit: 1 } },
-      { id: 'v3', name: '青山 03 号', model: '智能急救巡逻车 · 纯电', battery: 32, status: 'charging', zone: '充电站 · 村委后院', pos: { x: 16, y: 24 }, range: 0, speed: '—', eta: '4', supplies: { aed: 1, oxygen: 1, bandage: 1, stretcher: 1, kit: 1 } }
+      { id: 'v1', name: '塔元庄 01 号', model: '智能急救巡逻车 · 纯电', battery: 86, status: 'patrol', zone: '村党群服务中心—塔元庄小学', pos: { x: 62, y: 36 }, range: 82, speed: '8–12 km/h', eta: '2', supplies: { aed: 1, oxygen: 1, bandage: 2, stretcher: 1, kit: 1 } },
+      { id: 'v2', name: '塔元庄 02 号', model: '智能急救巡逻车 · 纯电', battery: 41, status: 'patrol', zone: '村东—卫生室', pos: { x: 32, y: 60 }, range: 76, speed: '8–12 km/h', eta: '3', supplies: { aed: 1, oxygen: 1, bandage: 2, stretcher: 1, kit: 1 } },
+      { id: 'v3', name: '塔元庄 03 号', model: '智能急救巡逻车 · 纯电', battery: 32, status: 'charging', zone: '充电站 · 村党群服务中心后院', pos: { x: 16, y: 24 }, range: 0, speed: '—', eta: '4', supplies: { aed: 1, oxygen: 1, bandage: 1, stretcher: 1, kit: 1 } }
     ],
     community: [
       { id: 'c1', name: '阳光 01 号', model: '智能急救巡逻车 · 纯电', battery: 78, status: 'patrol', zone: '南门—中心花园', pos: { x: 60, y: 38 }, range: 80, speed: '8–12 km/h', eta: '2', supplies: { aed: 1, oxygen: 1, bandage: 2, stretcher: 1, kit: 1 } },
       { id: 'c2', name: '阳光 02 号', model: '智能急救巡逻车 · 纯电', battery: 36, status: 'charging', zone: '充电站 · 地下车库', pos: { x: 18, y: 24 }, range: 0, speed: '—', eta: '3', supplies: { aed: 1, oxygen: 1, bandage: 2, stretcher: 1, kit: 1 } }
     ],
     campus: [
-      { id: 'u1', name: '明德 01 号', model: '智能急救巡逻车 · 纯电', battery: 92, status: 'patrol', zone: '图书馆—东区宿舍', pos: { x: 64, y: 32 }, range: 88, speed: '10–14 km/h', eta: '2', supplies: { aed: 1, oxygen: 1, bandage: 2, stretcher: 1, kit: 1 } },
-      { id: 'u2', name: '明德 02 号', model: '智能急救巡逻车 · 纯电', battery: 64, status: 'patrol', zone: '操场—西教学楼', pos: { x: 34, y: 56 }, range: 72, speed: '10–14 km/h', eta: '3', supplies: { aed: 1, oxygen: 1, bandage: 2, stretcher: 1, kit: 1 } },
-      { id: 'u3', name: '明德 03 号', model: '智能急救巡逻车 · 纯电', battery: 28, status: 'charging', zone: '充电站 · 校医院', pos: { x: 18, y: 24 }, range: 0, speed: '—', eta: '4', supplies: { aed: 1, oxygen: 1, bandage: 1, stretcher: 1, kit: 1 } }
+      { id: 'u1', name: '经贸 01 号', model: '智能急救巡逻车 · 纯电', battery: 92, status: 'patrol', zone: '图书馆—东区宿舍', pos: { x: 64, y: 32 }, range: 88, speed: '10–14 km/h', eta: '2', supplies: { aed: 1, oxygen: 1, bandage: 2, stretcher: 1, kit: 1 } },
+      { id: 'u2', name: '经贸 02 号', model: '智能急救巡逻车 · 纯电', battery: 64, status: 'patrol', zone: '操场—西教学楼', pos: { x: 34, y: 56 }, range: 72, speed: '10–14 km/h', eta: '3', supplies: { aed: 1, oxygen: 1, bandage: 2, stretcher: 1, kit: 1 } },
+      { id: 'u3', name: '经贸 03 号', model: '智能急救巡逻车 · 纯电', battery: 28, status: 'charging', zone: '充电站 · 校医院', pos: { x: 18, y: 24 }, range: 0, speed: '—', eta: '4', supplies: { aed: 1, oxygen: 1, bandage: 1, stretcher: 1, kit: 1 } }
     ]
   };
 
@@ -215,7 +215,7 @@
           <div class="sos-progress"></div>
           <button class="sos-btn" aria-label="长按发起急救">
             <b>急救</b>
-            <span class="sos-sub">长按 3 秒</span>
+            <span class="sos-sub">长按 2 秒</span>
             <span class="sos-line"></span>
             <span class="sos-tip">自动定位 · 通知家人</span>
           </button>
@@ -340,7 +340,7 @@
         </g>
       </g>
       <g fill="#B9C3B8" font-size="8" font-family="PingFang SC, sans-serif">
-        <text x="12" y="${y1 - 10}">青山路</text>
+        <text x="12" y="${y1 - 10}">学府路</text>
         <text x="150" y="${y2 - 10}">健康街</text>
         <text x="8" y="${y3 - 10}">同心巷</text>
         <text x="132" y="${y1 + 74}" transform="rotate(-90 132 ${y1 + 74})">邻里路</text>
@@ -803,18 +803,30 @@
     `);
   }
 
+  const HEALTH_KEY = 'jn_health_v1';
+  const HEALTH_DEFAULT = { name: '陈小满', age: '21 岁', blood: 'O 型 Rh 阳性', allergy: '青霉素过敏', history: '无', meds: '无' };
+
+  function loadHealth() {
+    try {
+      const raw = localStorage.getItem(HEALTH_KEY);
+      if (raw) return Object.assign({}, HEALTH_DEFAULT, JSON.parse(raw));
+    } catch (e) { /* 忽略读取失败 */ }
+    return Object.assign({}, HEALTH_DEFAULT);
+  }
+
   function openHealth() {
+    const h = loadHealth();
     openPage('健康档案', `
       <div class="note" style="padding-top:14px">完善档案后，呼救时急救人员可第一时间了解你的关键健康信息。</div>
       <div class="form-card">
-        <div class="form-row"><label>姓名</label><input value="陈小满" /></div>
-        <div class="form-row"><label>年龄</label><input value="21 岁" /></div>
-        <div class="form-row"><label>血型</label><input value="O 型 Rh 阳性" /></div>
-        <div class="form-row"><label>过敏史</label><input value="青霉素过敏" /></div>
-        <div class="form-row"><label>既往病史</label><input value="无" /></div>
-        <div class="form-row"><label>常用药物</label><input value="无" /></div>
+        <div class="form-row"><label>姓名</label><input data-field="name" value="${esc(h.name)}" /></div>
+        <div class="form-row"><label>年龄</label><input data-field="age" value="${esc(h.age)}" /></div>
+        <div class="form-row"><label>血型</label><input data-field="blood" value="${esc(h.blood)}" /></div>
+        <div class="form-row"><label>过敏史</label><input data-field="allergy" value="${esc(h.allergy)}" /></div>
+        <div class="form-row"><label>既往病史</label><input data-field="history" value="${esc(h.history)}" /></div>
+        <div class="form-row"><label>常用药物</label><input data-field="meds" value="${esc(h.meds)}" /></div>
       </div>
-      <div class="note">以上信息仅存储于本地，呼救时经你授权后同步给 120 与接诊医生。</div>
+      <div class="note">档案保存在本机浏览器，不上传服务器；呼救时经你授权后才同步给 120 与接诊医生。</div>
       <div class="page-cta"><button class="btn btn-primary" data-action="save-health">${icon('check')}保存健康档案</button></div>
     `);
   }
@@ -839,16 +851,17 @@
 
   function openEmergencyCard() {
     const sc = s();
+    const h = loadHealth();
     openPage('离线急救卡', `
       <div class="er-card">
         <div class="er-head"><i>${icon('shield')}</i><div><b>急救信息卡</b><span>无网络也可查看 · 建议添加到锁屏</span></div></div>
         <div class="er-body">
           <div class="er-info">
-            <div class="er-name">陈小满</div>
-            <div class="er-sub">21 岁 · 男 · ${sc.place}</div>
+            <div class="er-name">${esc(h.name)}</div>
+            <div class="er-sub">${esc(h.age)} · 男 · ${sc.place}</div>
             <div class="er-tags">
-              <span class="er-tag">血型<b>O 型</b></span>
-              <span class="er-tag">过敏<b>青霉素</b></span>
+              <span class="er-tag">血型<b>${esc(h.blood)}</b></span>
+              <span class="er-tag">过敏<b>${esc(h.allergy)}</b></span>
               <span class="er-tag">联系人<b>李秀兰</b></span>
             </div>
           </div>
@@ -856,7 +869,7 @@
         </div>
         <div class="er-foot">如遇紧急情况，请扫码或联系家属：李秀兰 138 **** 6621 · 陈刚 139 **** 0318</div>
       </div>
-      <div class="note">急救卡会保存在手机本地，即使没有信号，急救人员也能快速获取关键信息。</div>
+      <div class="note">急救卡数据来自本机健康档案，呼救时经授权同步给急救人员。</div>
       <div class="page-cta"><button class="btn btn-primary" data-action="download-card">${icon('download')}保存到手机 / 锁屏</button></div>
     `);
   }
@@ -960,16 +973,14 @@
 
   function openJurisdiction() {
     const nodes = [
-      { lv: 1, name: '示范市 · 智慧急救平台', tag: '平台' },
-      { lv: 2, name: '湖南 · 益阳', tag: '市' },
-      { lv: 3, name: '安化县 · 青山街道', tag: '区县' },
-      { lv: 4, name: '青山村', tag: '村级' },
-      { lv: 2, name: '四川 · 成都', tag: '市' },
-      { lv: 3, name: '武侯区 · 玉林街道', tag: '区县' },
+      { lv: 1, name: '平台总控（全国）', tag: '平台' },
+      { lv: 2, name: '河北省 · 石家庄市', tag: '市' },
+      { lv: 3, name: '正定县 · 正定镇', tag: '区县' },
+      { lv: 4, name: '塔元庄村', tag: '村级' },
+      { lv: 3, name: '裕华区 · 裕华路街道', tag: '区县' },
       { lv: 4, name: '阳光社区', tag: '社区' },
-      { lv: 2, name: '湖北 · 武汉', tag: '市' },
-      { lv: 3, name: '洪山区 · 大学城', tag: '区县' },
-      { lv: 4, name: '明德大学', tag: '校园' }
+      { lv: 3, name: '新华区 · 学府路片区', tag: '区县' },
+      { lv: 4, name: '河北经贸大学', tag: '校园' }
     ];
     const roles = [
       ['平台管理员', '全平台数据、法规配置、跨区调度与权限分配', 'li-red'],
@@ -978,7 +989,7 @@
       ['值班调度员', '接警派单、车辆调度、一键通话，无配置权限', 'li-amber']
     ];
     openPage('辖区与权限', `
-      <div class="note" style="padding-top:14px">平台按「市 → 区县 → 街道 → 村 / 社区 / 校园」四级划分辖区。数据按辖区隔离，上级只看下级汇总，平级之间互不可见，所有调度与导出操作留痕可审计。</div>
+      <div class="note" style="padding-top:14px">平台总控下按「市 → 区县 → 街道 → 村 / 社区 / 校园」四级划分辖区，当前示范城市为<b>河北石家庄</b>。数据按辖区隔离，上级只看下级汇总，平级之间互不可见，所有调度与导出操作留痕可审计。</div>
 
       <div class="section-head"><h3>辖区层级</h3><span class="link">演示数据</span></div>
       <div class="juris-tree">
@@ -1170,7 +1181,7 @@
   let countdownTimer = null;
   let dispatchTimers = [];
   let holdRAF = null, holdStart = 0, holdDone = false;
-  const HOLD_MS = 1700;
+  const HOLD_MS = 2000;
 
   /* 车载语音与警笛（演示） */
   let activeVehicle = null;
@@ -1237,7 +1248,7 @@
       <div class="cd-desc">将同时通知你的紧急联系人<br/>并共享实时位置与健康档案</div>
       <div class="cd-loc">${icon('pin')}${sc.place} · 已获取精准定位</div>
       <button class="cd-cancel" data-action="cancel-countdown">取 消 呼 救</button>
-      <div class="cd-hint">倒计时结束后自动拨打，无需再次确认<br/>继续即同意《免责声明》并授权共享必要信息</div>`;
+      <div class="cd-hint">演示模式：倒计时结束后进入模拟调度，不会真实拨打 120<br/>继续即同意《免责声明》并授权共享必要信息</div>`;
     layer.classList.add('is-open');
     if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
 
@@ -1255,7 +1266,7 @@
         return;
       }
       num.textContent = n;
-      num.animate([{ transform: 'scale(1.18)', opacity: .6 }, { transform: 'scale(1)', opacity: 1 }], { duration: 320, easing: 'ease-out' });
+      if (num && num.animate) num.animate([{ transform: 'scale(1.18)', opacity: .6 }, { transform: 'scale(1)', opacity: 1 }], { duration: 320, easing: 'ease-out' });
       if (navigator.vibrate) navigator.vibrate(30);
     }, 1000);
   }
@@ -1307,6 +1318,13 @@
   function openDispatch(opts) {
     opts = opts || {};
     const sc = s();
+    if (activeVehicle) {
+      activeVehicle.status = activeVehicle.battery <= 40 ? 'charging' : 'patrol';
+      activeVehicle = null;
+    }
+    dispatchTimers.forEach(clearTimeout);
+    dispatchTimers = [];
+    stopSiren();
     let veh = opts.vehicleId ? findVehicle(opts.vehicleId) : pickVehicle();
     if (veh && veh.status === 'charging') {
       toast('该车正在充电，已自动调度其他待命车辆');
@@ -1339,6 +1357,7 @@
           <div><h2>呼救已发出</h2><p>不要挂断，保持电话畅通</p></div>
           <span class="live-badge"><i></i>实时同步</span>
         </div>
+        <div class="demo-line">${icon('info')}演示模式 · 未接入真实 120 与急救车辆，不会真实拨号</div>
 
         <div class="timeline">${dispatchStepHTML(veh)}</div>
 
@@ -1454,6 +1473,7 @@
         <div class="call-role">${cfg.role}</div>
         <div class="call-status" id="callStatus">正在呼叫…</div>
         <div class="call-timer" id="callTimer">00:00</div>
+        <div class="call-demo">${icon('info')}演示模式 · 不会真实拨打或产生话费</div>
         <div class="call-tag">${icon('shield')}${cfg.tag}</div>
       </div>
       <div class="call-bottom">
@@ -1704,10 +1724,12 @@
       case 'legal-cancel': closeLegal(); toast('未同意协议，可继续浏览，发起呼救前需先同意'); break;
       case 'legal-again': showLegal(false); break;
       case 'jurisdiction': openJurisdiction(); break;
-      case 'admin':
-        window.open('admin.html', '_blank');
+      case 'admin': {
+        const win = window.open('admin.html', '_blank');
+        if (!win) { location.href = 'admin.html'; break; }
         toast('已打开管理后台演示（新窗口）');
         break;
+      }
       case 'legal-more': {
         const full = $('#legalFull');
         if (!full) break;
@@ -1807,7 +1829,13 @@
         el.classList.toggle('is-on');
         toast(el.classList.contains('is-on') ? '已开启守护提醒' : '已关闭守护提醒');
         break;
-      case 'save-health': toast('健康档案已保存，呼救时将同步给急救医生'); break;
+      case 'save-health': {
+        const fields = {};
+        $$('#subPage [data-field]').forEach((input) => { fields[input.dataset.field] = input.value.trim() || HEALTH_DEFAULT[input.dataset.field]; });
+        try { localStorage.setItem(HEALTH_KEY, JSON.stringify(fields)); } catch (e) { /* 忽略存储失败 */ }
+        toast('健康档案已保存到本机，呼救时经授权同步');
+        break;
+      }
       case 'download-card': toast('急救卡已保存到手机，可在锁屏快捷查看'); break;
       case 'navigate': toast('已开始导航：步行前往「' + el.dataset.name + '」'); break;
       case 'locate': toast('定位已刷新：' + s().place + ' · 误差 8 米'); break;
@@ -1870,7 +1898,7 @@
       ring.classList.remove('is-on');
       ring.style.setProperty('--p', 0);
     }
-    if (!holdDone) toast('长按 3 秒即可发起呼救');
+    if (!holdDone) toast('长按 2 秒即可发起呼救');
   }
 
   document.addEventListener('pointerdown', (e) => {
@@ -1982,7 +2010,7 @@
           if (v.battery >= 100) msg = v.name + ' 已充满电，重新投入巡逻';
         }
         if (v.battery >= 100) v.status = 'patrol';
-      } else if (v.status === 'patrol' && fleetTick % 3 === 0 && !dispatching) {
+      } else if (v.status === 'patrol' && fleetTick % 20 === 0 && !dispatching) {
         v.battery = Math.max(1, v.battery - 1);
         changed = true;
         if (v.battery <= 40) {

@@ -163,6 +163,20 @@ button { border: none; background: none; cursor: pointer; color: inherit; }
 .toast.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
 .role-note { font-size: 9.5px; color: var(--faint); margin-top: 10px; line-height: 1.6; }
 .role-note b { color: var(--red); }
+.demo-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 9.5px; color: #B42318; background: #FFF0EE; border: 1px solid #FFD3CC; padding: 8px 10px; border-radius: 9px; font-weight: 600; white-space: nowrap; }
+.login-gate { position: fixed; inset: 0; z-index: 200; background: radial-gradient(600px 400px at 70% 0%, rgba(240,68,56,.18), transparent 70%), #0C0E13; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.login-gate.is-hidden { display: none; }
+.login-card { width: 520px; max-width: 100%; background: #fff; border-radius: 20px; padding: 28px; box-shadow: 0 30px 80px rgba(0,0,0,.4); }
+.login-brand { display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 750; }
+.login-brand i { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(140deg,#FF7A5C,#D2241B); display: flex; align-items: center; justify-content: center; }
+.login-card > p { font-size: 11px; color: #7C8494; margin-top: 8px; line-height: 1.6; }
+.login-roles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.login-roles button { text-align: left; border: 1px solid #ECEFF3; border-radius: 12px; padding: 13px; transition: all .18s; background: #fff; }
+.login-roles button:hover { border-color: #F04438; background: #FFFAF8; }
+.login-roles b { display: block; font-size: 12px; }
+.login-roles span { display: block; font-size: 9.5px; color: #A8AEBA; margin-top: 4px; line-height: 1.5; }
+.login-note { font-size: 9px; color: #A8AEBA; line-height: 1.6; margin-top: 16px; padding-top: 14px; border-top: 1px solid #F1F2F5; }
+@media (max-width: 520px) { .login-roles { grid-template-columns: 1fr; } }
 
 @media (max-width: 980px) {
   .side { display: none; }
@@ -175,6 +189,19 @@ button { border: none; background: none; cursor: pointer; color: inherit; }
 </style>
 </head>
 <body>
+<div class="login-gate" id="loginGate">
+  <div class="login-card">
+    <div class="login-brand"><i><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9.5 11.5l1.8 1.8 3.5-3.6"/></svg></i>救在身边 · 管理后台</div>
+    <p>演示环境 · 请选择身份进入（无需密码），不同身份的数据范围与操作权限不同</p>
+    <div class="login-roles">
+      <button data-login="platform"><b>平台管理员</b><span>全平台调度、权限分配与合规配置</span></button>
+      <button data-login="region"><b>区域管理员</b><span>河北 · 石家庄 · 正定县</span></button>
+      <button data-login="org"><b>机构管理员</b><span>塔元庄村 · 车辆物资与志愿者初审</span></button>
+      <button data-login="dispatcher"><b>值班调度员</b><span>接警派车与一键通话</span></button>
+    </div>
+    <div class="login-note">本页面为参赛演示原型，未接入真实 120 急救中心与车辆，所有派车与配置操作均为模拟，不会产生真实调度。</div>
+  </div>
+</div>
 <div class="layout">
   <aside class="side">
     <div class="brand">
@@ -200,11 +227,12 @@ button { border: none; background: none; cursor: pointer; color: inherit; }
     <div class="topbar">
       <div><h1 id="pageTitle">调度总览</h1><p id="pageSub">跨辖区急救资源与事件实时监控</p></div>
       <div class="top-right">
+        <span class="demo-pill">演示数据 · 未接入真实 120 / 车辆</span>
         <div class="role-box"><span>当前角色</span>
           <select id="roleSelect">
             <option value="platform">平台管理员</option>
-            <option value="region">区域管理员（湖南）</option>
-            <option value="org">机构管理员（青山村）</option>
+            <option value="region">区域管理员（石家庄）</option>
+            <option value="org">机构管理员（塔元庄村）</option>
             <option value="dispatcher">值班调度员</option>
           </select>
         </div>
@@ -304,7 +332,7 @@ button { border: none; background: none; cursor: pointer; color: inherit; }
           </div>
           <div class="legal-preview" style="background:#F7FBFA;border-color:#D8F1E6">
             <b style="color:#0E7A46">◆ 属地公示</b>
-            <p style="color:#3E6B58">青山村 · 运营主体：青山村村民委员会｜阳光社区 · 运营主体：阳光社区居委会｜明德大学 · 运营主体：明德大学校医院。各辖区设备维护、志愿者审核由属地机构负责。</p>
+            <p style="color:#3E6B58">塔元庄村 · 运营主体：塔元庄村村民委员会｜阳光社区 · 运营主体：阳光社区居委会｜河北经贸大学 · 运营主体：河北经贸大学校医院。各辖区设备维护、志愿者审核由属地机构负责。</p>
           </div>
           <div class="role-note">协议修改需区域管理员复核、平台管理员发布；历史版本留存可追溯。</div>
         </div>
@@ -326,41 +354,39 @@ button { border: none; background: none; cursor: pointer; color: inherit; }
   }
 
   const ROLES = {
-    platform: { name: '全平台', desc: '可查看 3 个辖区、8 台急救车与全部调度事件', places: ['青山村', '阳光社区', '明德大学'], perms: ['dispatch', 'fleet', 'audit', 'legal', 'export'] },
-    region: { name: '湖南 · 益阳 · 安化县', desc: '仅可管理青山村辖区，跨区数据不可见', places: ['青山村'], perms: ['dispatch', 'fleet', 'audit', 'export'] },
-    org: { name: '青山村 · 机构', desc: '仅可管理本村车辆、物资与志愿者初审', places: ['青山村'], perms: ['dispatch', 'fleet', 'audit'] },
-    dispatcher: { name: '值班调度席', desc: '可接警派车与通话，不可修改权限与协议', places: ['青山村', '阳光社区', '明德大学'], perms: ['dispatch', 'fleet'] }
+    platform: { name: '全平台', desc: '可查看 3 个辖区、8 台急救车与全部调度事件', places: ['塔元庄村', '阳光社区', '河北经贸大学'], perms: ['dispatch', 'fleet', 'audit', 'legal', 'export'] },
+    region: { name: '河北 · 石家庄 · 正定县', desc: '仅可管理塔元庄村辖区，跨区数据不可见', places: ['塔元庄村'], perms: ['dispatch', 'fleet', 'audit', 'export'] },
+    org: { name: '塔元庄村 · 机构', desc: '仅可管理本村车辆、物资与志愿者初审', places: ['塔元庄村'], perms: ['dispatch', 'fleet', 'audit'] },
+    dispatcher: { name: '值班调度席', desc: '可接警派车与通话，不可修改权限与协议', places: ['塔元庄村', '阳光社区', '河北经贸大学'], perms: ['dispatch', 'fleet'] }
   };
 
   const NODES = [
-    { lv: 1, name: '示范市 · 智慧急救平台', tag: '平台', place: '*' },
-    { lv: 2, name: '湖南 · 益阳', tag: '市', place: '*' },
-    { lv: 3, name: '安化县 · 青山街道', tag: '区县', place: '*' },
-    { lv: 4, name: '青山村', tag: '村级 · 机构', place: '青山村' },
-    { lv: 2, name: '四川 · 成都', tag: '市', place: '*' },
-    { lv: 3, name: '武侯区 · 玉林街道', tag: '区县', place: '*' },
+    { lv: 1, name: '平台总控（全国）', tag: '平台', place: '*' },
+    { lv: 2, name: '河北省 · 石家庄市', tag: '市', place: '*' },
+    { lv: 3, name: '正定县 · 正定镇', tag: '区县', place: '*' },
+    { lv: 4, name: '塔元庄村', tag: '村级 · 机构', place: '塔元庄村' },
+    { lv: 3, name: '裕华区 · 裕华路街道', tag: '区县', place: '*' },
     { lv: 4, name: '阳光社区', tag: '社区 · 机构', place: '阳光社区' },
-    { lv: 2, name: '湖北 · 武汉', tag: '市', place: '*' },
-    { lv: 3, name: '洪山区 · 大学城', tag: '区县', place: '*' },
-    { lv: 4, name: '明德大学', tag: '校园 · 机构', place: '明德大学' }
+    { lv: 3, name: '新华区 · 学府路片区', tag: '区县', place: '*' },
+    { lv: 4, name: '河北经贸大学', tag: '校园 · 机构', place: '河北经贸大学' }
   ];
 
   const EVENTS = [
-    { time: '09:41', place: '青山村', title: '老人突然倒地 · 疑似心脏骤停', meta: '呼救来源：App 一键呼救 · 已派急救车', state: '急救车赶来中', cls: 'st-run', icon: 'heart', tone: 'ev-red' },
+    { time: '09:41', place: '塔元庄村', title: '老人突然倒地 · 疑似心脏骤停', meta: '呼救来源：App 一键呼救 · 已派急救车', state: '急救车赶来中', cls: 'st-run', icon: 'heart', tone: 'ev-red' },
     { time: '09:27', place: '阳光社区', title: '儿童气道异物梗阻', meta: '呼救来源：手环异常报警 · 志愿者已出发', state: '已接通', cls: 'st-ok', icon: 'activity', tone: 'ev-amber' },
-    { time: '09:12', place: '明德大学', title: '操场运动损伤 · 疑似骨折', meta: '呼救来源：校园急救队 · 校医院受理', state: '已受理', cls: 'st-wait', icon: 'shield', tone: 'ev-blue' },
-    { time: '08:58', place: '青山村', title: '手环检测心率持续异常', meta: '呼救来源：智能手环 · 15 秒未确认自动报警', state: '已到达', cls: 'st-ok', icon: 'bell', tone: 'ev-red' }
+    { time: '09:12', place: '河北经贸大学', title: '操场运动损伤 · 疑似骨折', meta: '呼救来源：校园急救队 · 校医院受理', state: '已受理', cls: 'st-wait', icon: 'shield', tone: 'ev-blue' },
+    { time: '08:58', place: '塔元庄村', title: '手环检测心率持续异常', meta: '呼救来源：智能手环 · 15 秒未确认自动报警', state: '已到达', cls: 'st-ok', icon: 'bell', tone: 'ev-red' }
   ];
 
   const CARS = [
-    { id: 'v1', name: '青山 01 号', place: '青山村', battery: 86, status: 'patrol', gear: 'AED · 氧气袋 · 止血包 · 担架' },
-    { id: 'v2', name: '青山 02 号', place: '青山村', battery: 41, status: 'patrol', gear: 'AED · 氧气袋 · 止血包 · 担架' },
-    { id: 'v3', name: '青山 03 号', place: '青山村', battery: 32, status: 'charging', gear: 'AED · 氧气袋 · 止血包' },
+    { id: 'v1', name: '塔元庄 01 号', place: '塔元庄村', battery: 86, status: 'patrol', gear: 'AED · 氧气袋 · 止血包 · 担架' },
+    { id: 'v2', name: '塔元庄 02 号', place: '塔元庄村', battery: 41, status: 'patrol', gear: 'AED · 氧气袋 · 止血包 · 担架' },
+    { id: 'v3', name: '塔元庄 03 号', place: '塔元庄村', battery: 32, status: 'charging', gear: 'AED · 氧气袋 · 止血包' },
     { id: 'c1', name: '阳光 01 号', place: '阳光社区', battery: 78, status: 'patrol', gear: 'AED · 氧气袋 · 止血包 · 担架' },
     { id: 'c2', name: '阳光 02 号', place: '阳光社区', battery: 36, status: 'charging', gear: 'AED · 氧气袋 · 止血包 · 担架' },
-    { id: 'u1', name: '明德 01 号', place: '明德大学', battery: 92, status: 'patrol', gear: 'AED · 氧气袋 · 止血包 · 担架' },
-    { id: 'u2', name: '明德 02 号', place: '明德大学', battery: 64, status: 'patrol', gear: 'AED · 氧气袋 · 止血包 · 担架' },
-    { id: 'u3', name: '明德 03 号', place: '明德大学', battery: 28, status: 'charging', gear: 'AED · 止血包 · 担架' }
+    { id: 'u1', name: '经贸 01 号', place: '河北经贸大学', battery: 92, status: 'patrol', gear: 'AED · 氧气袋 · 止血包 · 担架' },
+    { id: 'u2', name: '经贸 02 号', place: '河北经贸大学', battery: 64, status: 'patrol', gear: 'AED · 氧气袋 · 止血包 · 担架' },
+    { id: 'u3', name: '经贸 03 号', place: '河北经贸大学', battery: 28, status: 'charging', gear: 'AED · 止血包 · 担架' }
   ];
 
   const STATUS = { patrol: { label: '巡逻中', cls: 'cp' }, charging: { label: '充电中', cls: 'cc' }, dispatch: { label: '出警中', cls: 'cd' } };
@@ -486,6 +512,15 @@ button { border: none; background: none; cursor: pointer; color: inherit; }
     toast('合规配置与协议 v1.1 已发布，全部客户端已同步');
   });
   $('#previewLegal').addEventListener('click', () => { window.open('index.html', '_blank'); toast('已打开 App 端协议展示预览'); });
+
+  $$('.login-roles button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.role = btn.dataset.login;
+      $('#roleSelect').value = state.role;
+      $('#loginGate').classList.add('is-hidden');
+      applyRole();
+    });
+  });
 
   renderEvents(); renderFleetMini(); renderFleetTable(); renderTree();
 })();

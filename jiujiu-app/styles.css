@@ -1216,3 +1216,18 @@ svg[viewBox="0 0 24 24"] {
 .perm-table td.yes { color: var(--green); font-weight: 700; }
 .perm-table td.no { color: #D5D9E0; }
 .perm-table td.half { color: var(--amber); font-size: 8.5px; }
+
+/* 演示边界提示 */
+.demo-line { display: flex; align-items: center; gap: 5px; font-size: 8.5px; color: #A8AEBA; background: #F7F8FA; border: 1px solid #ECEFF3; padding: 6px 9px; border-radius: 8px; margin-top: 9px; line-height: 1.45; }
+.demo-line svg { width: 11px; height: 11px; flex: 0 0 auto; }
+.call-demo { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 8.5px; color: #A8AEBA; margin-top: 8px; }
+.call-demo svg { width: 10px; height: 10px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
