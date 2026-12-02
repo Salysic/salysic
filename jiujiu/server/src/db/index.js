@@ -208,7 +208,7 @@ function seed(d) {
   const addCourse = d.prepare('INSERT OR IGNORE INTO courses (id,title,category,minutes,steps_json) VALUES (?,?,?,?,?)');
   courseSeed.forEach((c) => addCourse.run(c[0], c[1], c[2], c[3], c[4]));
 
-  // 市民健康档案与紧急联系人（演示数据）
+  // 市民健康档案与紧急联系人（初始数据）
   d.prepare('INSERT OR IGNORE INTO health_profiles (user_id,name,age,blood,allergy,history,meds,version,updated_at) VALUES (?,?,?,?,?,?,?,?,?)')
     .run('u_citizen', '陈小满', '32', 'A', '青霉素', '高血压', '氨氯地平', 1, ts);
   const addContact = d.prepare('INSERT OR IGNORE INTO contacts (id,user_id,name,phone,relation,notify) VALUES (?,?,?,?,?,?)');

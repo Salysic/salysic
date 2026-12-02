@@ -8,8 +8,8 @@ import { palette, spacing } from '../../theme';
 
 export default function Login() {
   const { login } = useAuth();
-  const [account, setAccount] = useState('13800000000');
-  const [password, setPassword] = useState('Citizen12345');
+  const [account, setAccount] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
   const submit = async () => {
@@ -28,7 +28,7 @@ export default function Login() {
   return (
     <Screen>
       <View style={{ alignItems: 'center', marginTop: spacing.xxl, marginBottom: spacing.xl }}>
-        <Txt variant="h1" style={{ color: palette.primary }}>🚑 救在身边</Txt>
+        <Txt variant="h1" style={{ color: palette.primary }}>＋ 救在身边</Txt>
         <Txt variant="muted" style={{ marginTop: spacing.sm }}>一键呼救 · 智能调度 · 邻里互助</Txt>
       </View>
 
@@ -38,23 +38,6 @@ export default function Login() {
         <Field label="账号" value={account} onChangeText={setAccount} placeholder="手机号 / 邮箱" autoCapitalize="none" keyboardType="default" />
         <Field label="密码" value={password} onChangeText={setPassword} placeholder="至少 8 位" secure />
         <Button title={loading ? '登录中…' : '登录'} onPress={submit} loading={loading} disabled={loading} style={{ marginTop: spacing.sm }} />
-      </Card>
-
-      <Card>
-        <Txt variant="body" style={{ marginBottom: spacing.sm }}>演示账号（点击自动填入）：</Txt>
-        {[
-          ['居民', '13800000000', 'Citizen12345'],
-          ['志愿者', 'vol1@jiujiu.cn', 'Vol12345'],
-          ['调度员', 'dispatch@jiujiu.cn', 'Dispatch12345'],
-          ['管理员', 'admin@jiujiu.cn', 'Admin12345']
-        ].map(([label, acc, pwd]) => (
-          <Link key={label} href="#" onPress={() => { setAccount(acc); setPassword(pwd); }} asChild>
-            <View style={{ flexDirection: 'row', paddingVertical: spacing.xs }}>
-              <Txt variant="body" style={{ color: palette.primary, width: 70 }}>{label}</Txt>
-              <Txt variant="muted">{acc} / {pwd}</Txt>
-            </View>
-          </Link>
-        ))}
       </Card>
 
       <Link href="/(auth)/register" asChild>

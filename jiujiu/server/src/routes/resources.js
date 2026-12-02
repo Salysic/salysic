@@ -260,7 +260,7 @@ router.put('/courses/:id/progress', authRequired, (req, res) => {
   res.json({ ok: true, data: { courseId: c.id, progress } });
 });
 
-/* ---------------- 可穿戴设备（模拟） ---------------- */
+/* ---------------- 可穿戴设备（硬件接口预留） ---------------- */
 router.post('/device/alerts', authRequired, (req, res) => {
   const b = req.body || {};
   const alertId = id('dev');
