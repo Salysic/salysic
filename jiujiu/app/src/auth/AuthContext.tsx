@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import * as SecureStore from 'expo-secure-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api, setAuthToken, User, ApiError } from '../api/client';
+import { registerPushToken } from '../push';
 
 const TOKEN_KEY = '@jiujiu/token';
 const CARE_KEY = '@jiujiu/care';
@@ -45,6 +46,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           try {
             const me = await api.me();
             setUser(me);
+            registerPushToken().catch(() => {});
           } catch {
             await applyToken(null);
           }
@@ -64,6 +66,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const data = await api.login(account, password);
     await applyToken(data.token);
     setUser(data.user);
+    registerPushToken(true).catch(() => {});
     return data.user;
   }, [applyToken]);
 
@@ -71,6 +74,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const data = await api.register(p);
     await applyToken(data.token);
     setUser(data.user);
+    registerPushToken(true).catch(() => {});
     return data.user;
   }, [applyToken]);
 

@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Pressable, StyleSheet, Alert } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { useAuth } from '../../auth/AuthContext';
@@ -19,6 +19,7 @@ export default function Home() {
   const [countdown, setCountdown] = useState(0);
   const [sending, setSending] = useState(false);
   const [mine, setMine] = useState<Incident[] | null>(null);
+  const [unread, setUnread] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tick = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -30,9 +31,23 @@ export default function Home() {
       setMine([]);
     }
   };
+  const loadUnread = async () => {
+    try {
+      const d = await api.notifications(true);
+      setUnread(d.unread);
+    } catch {
+      setUnread(0);
+    }
+  };
   useEffect(() => {
     loadMine();
   }, []);
+  useFocusEffect(
+    useCallback(() => {
+      loadMine();
+      loadUnread();
+    }, [])
+  );
 
   const clearTimers = () => {
     if (timer.current) clearTimeout(timer.current);
@@ -95,6 +110,25 @@ export default function Home() {
 
   return (
     <Screen care={care}>
+      <Row style={{ marginBottom: spacing.md }}>
+        <View>
+          <Txt variant="h1">救在身边</Txt>
+          <Txt variant="caption" style={{ color: palette.muted, marginTop: 2 }}>
+            {user?.name ? `你好，${user.name}` : '邻里急救互助'}
+          </Txt>
+        </View>
+        <Pressable
+          onPress={() => router.push('/notifications')}
+          style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: palette.card, borderWidth: 1, borderColor: palette.border, borderRadius: 999, paddingHorizontal: spacing.md, paddingVertical: spacing.xs }}
+        >
+          <Txt variant="bold">通知</Txt>
+          {unread > 0 && (
+            <View style={{ marginLeft: spacing.xs }}>
+              <Badge label={String(unread > 99 ? '99+' : unread)} tone="danger" />
+            </View>
+          )}
+        </Pressable>
+      </Row>
       {care && (
         <Card style={{ backgroundColor: palette.warningSoft }}>
           <Txt variant="bold" style={{ color: palette.warning }}>🧓 关怀模式已开启</Txt>
@@ -186,7 +220,7 @@ export default function Home() {
       </Card>
 
       <Txt variant="caption" style={{ textAlign: 'center', marginTop: spacing.md, color: palette.muted }}>
-        紧急情况请同时拨打 120。本平台为模拟演示，不替代专业急救。
+        紧急情况请同时拨打 120。本平台提供呼救与调度协助，不替代专业急救。
       </Txt>
     </Screen>
   );

@@ -19,6 +19,7 @@ export default function RootLayout() {
           <Stack.Screen name="contacts" options={{ headerShown: true, title: '紧急联系人' }} />
           <Stack.Screen name="legal" options={{ headerShown: true, title: '协议与授权' }} />
           <Stack.Screen name="sync" options={{ headerShown: true, title: '同步中心' }} />
+          <Stack.Screen name="notifications" options={{ headerShown: true, title: '通知中心' }} />
         </Stack>
       </AuthProvider>
     </SafeAreaProvider>

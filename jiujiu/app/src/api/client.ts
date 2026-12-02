@@ -59,6 +59,10 @@ export interface HealthProfile { name: string; age: string; blood: string; aller
 export interface Contact { id: string; name: string; phone: string; relation: string; notify: boolean; }
 export interface TaskItem { id: string; title: string; description: string; placeId: string; place: string; start: string | null; end: string | null; needCount: number; hours: number; status: string; mine: boolean; assignmentId: string | null; }
 export interface SyncResult { id: string; status: string; code?: string; hours?: number; serverVersion?: number; [k: string]: any; }
+export interface NotificationItem {
+  id: string; type: string; level: string; title: string; body: string | null;
+  entityType: string | null; entityId: string | null; read: boolean; readAt: string | null; createdAt: string;
+}
 
 /* ---------------- 认证 ---------------- */
 export const api = {
@@ -117,6 +121,13 @@ export const api = {
   syncBatch: (operations: { id: string; type: string; payload: any }[]) =>
     apiFetch<{ results: SyncResult[] }>('/sync/batch', { method: 'POST', body: { operations } }),
   deviceAlert: (type: string, hr?: number) => apiFetch<{ id: string; simulated: boolean }>('/device/alerts', { method: 'POST', body: { type, hr } }),
+
+  /* ---------------- 通知 ---------------- */
+  notifications: (unread = false) => apiFetch<{ items: NotificationItem[]; unread: number }>(`/notifications${unread ? '?unread=1' : ''}`),
+  notificationRead: (id: string) => apiFetch<{ id: string; read: boolean }>(`/notifications/${id}/read`, { method: 'POST' }),
+  notificationsReadAll: () => apiFetch<{ read: boolean }>('/notifications/read-all', { method: 'POST' }),
+  registerPushToken: (token: string, platform: string) => apiFetch<{ registered: boolean }>('/push-tokens', { method: 'POST', body: { token, platform } }),
+
   adminOverview: () => apiFetch<any>('/admin/overview'),
   adminAudit: () => apiFetch<{ items: any[] }>('/admin/audit')
 };

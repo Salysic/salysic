@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { View, Switch, Linking, Alert, Pressable } from 'react-native';
 import { router } from 'expo-router';
 import { useAuth, useIsAdmin } from '../../auth/AuthContext';
-import { api, showApiError } from '../../api/client';
 import { Screen, Card, Row, Txt, Button, Badge, Spinner } from '../../components/UI';
 import { palette, spacing } from '../../theme';
 
@@ -31,18 +30,6 @@ export default function Profile() {
     setBusy(true);
     await logout();
     router.replace('/(auth)/login');
-  };
-
-  const fireDeviceAlert = async () => {
-    setBusy(true);
-    try {
-      const r = await api.deviceAlert('heart_rate', 45);
-      Alert.alert('模拟设备告警', `已上报心率过低告警（模拟）。告警号：${r.id}`);
-    } catch (e) {
-      showApiError(e);
-    } finally {
-      setBusy(false);
-    }
   };
 
   return (
@@ -80,6 +67,7 @@ export default function Profile() {
         <Txt variant="bold" style={{ marginBottom: spacing.sm }}>
           我的服务
         </Txt>
+        <RowLink label="通知中心" onPress={() => router.push('/notifications')} />
         <RowLink label="志愿者中心" hint={user?.volunteer ? (user.volunteer.duty ? '值守中' : '已认证') : '未加入'} onPress={() => router.push('/volunteer')} />
         <RowLink label="健康档案" onPress={() => router.push('/health')} />
         <RowLink label="紧急联系人" onPress={() => router.push('/contacts')} />
@@ -89,9 +77,8 @@ export default function Profile() {
 
       <Card>
         <Txt variant="bold" style={{ marginBottom: spacing.sm }}>
-          模拟与管理
+          管理与支持
         </Txt>
-        <RowLink label="模拟设备告警（心率过低）" hint="演示" onPress={fireDeviceAlert} />
         {isAdmin && (
           <RowLink
             label="管理后台（Web）"
@@ -104,7 +91,7 @@ export default function Profile() {
       {busy && <Spinner label="处理中…" />}
       <Button title="退出登录" variant="danger" style={{ marginTop: spacing.md }} onPress={doLogout} />
       <Txt variant="caption" style={{ textAlign: 'center', marginTop: spacing.md, color: palette.muted }}>
-        救在身边 · 演示版本 v1.0
+        救在身边 · v1.0
       </Txt>
     </Screen>
   );
