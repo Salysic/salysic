@@ -1,0 +1,12 @@
+{
+  "name": "jiujiu-app",
+  "private": true,
+  "version": "1.0.0",
+  "description": "救在身边 · 智能急救原型",
+  "scripts": {
+    "test": "node tests/run.js"
+  },
+  "devDependencies": {
+    "jsdom": "^24.1.3"
+  }
+}
