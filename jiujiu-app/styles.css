@@ -125,7 +125,7 @@ svg[viewBox="0 0 24 24"] {
 .view[data-view="map"] { overflow: hidden; }
 .layer { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
 .layer > * { pointer-events: auto; }
-.dispatch-layer, .countdown-layer, .call-layer, .sheet-layer, .metro-layer { pointer-events: auto; }
+.dispatch-layer, .countdown-layer, .call-layer, .sheet-layer, .metro-layer, .device-alert-layer { pointer-events: auto; }
 
 /* ============ 底部导航 ============ */
 .tabbar {
@@ -821,8 +821,114 @@ svg[viewBox="0 0 24 24"] {
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes typing { 0%,60%,100% { transform: translateY(0); opacity: .4; } 30% { transform: translateY(-4px); opacity: 1; } }
 @keyframes beat { 0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(240,68,56,.5); } 30% { transform: scale(1.1); box-shadow: 0 0 0 26px rgba(240,68,56,0); } 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(240,68,56,0); } }
+@keyframes alertPulse { 0% { box-shadow: 0 0 0 0 rgba(240,68,56,.55); } 70% { box-shadow: 0 0 0 28px rgba(240,68,56,0); } 100% { box-shadow: 0 0 0 0 rgba(240,68,56,0); } }
+@keyframes ecgDraw { 0% { stroke-dashoffset: 460; } 65%, 100% { stroke-dashoffset: 0; } }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .fade-up { animation: fadeUp .45s cubic-bezier(.2,.7,.3,1) both; }
+
+/* ============ 智能设备 ============ */
+.device-card {
+  display: flex; align-items: center; gap: 11px; width: 100%; text-align: left;
+  padding: 13px 14px; margin-top: 10px; background: #fff; border-radius: 16px;
+  border: 1px solid #E9F7F0; box-shadow: 0 5px 16px rgba(20,24,33,.05);
+  transition: transform .15s;
+}
+.device-card:active { transform: scale(.985); }
+.device-ic {
+  width: 40px; height: 40px; border-radius: 12px; flex: 0 0 auto; display: flex;
+  align-items: center; justify-content: center; background: #E8F8F0; color: var(--green);
+}
+.device-ic svg { width: 20px; height: 20px; }
+.device-main { flex: 1; min-width: 0; }
+.device-name { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 650; }
+.dev-online {
+  display: inline-flex; align-items: center; gap: 3px; font-size: 8.5px; font-weight: 500;
+  color: var(--green); background: #E8F8F0; padding: 2px 6px; border-radius: 5px;
+}
+.dev-online i { width: 4px; height: 4px; border-radius: 50%; background: var(--green); animation: blink 2s infinite; }
+.device-sub { font-size: 9.5px; color: var(--faint); margin-top: 4px; }
+.device-sub b { color: var(--ink); font-weight: 700; }
+.device-ecg { width: 54px; height: 24px; color: var(--green); flex: 0 0 auto; }
+.device-ecg svg { width: 100%; height: 100%; }
+.device-ecg path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 160; animation: ecgDraw 3s linear infinite; }
+.device-card .chev { color: #C6CBD4; flex: 0 0 auto; }
+.device-card .chev svg { width: 15px; height: 15px; }
+
+.dev-hero {
+  margin: 0 -16px; padding: 22px 20px 18px; color: #fff; position: relative; overflow: hidden;
+  background:
+    radial-gradient(300px 220px at 88% -10%, rgba(18,183,106,.38), transparent 70%),
+    linear-gradient(150deg, #0E1714, #0B0F12 72%);
+}
+.dev-hero::after { content: ""; position: absolute; right: -50px; bottom: -90px; width: 190px; height: 190px; border-radius: 50%; border: 1px solid rgba(56,217,140,.12); }
+.dev-hero-top { display: flex; align-items: flex-start; justify-content: space-between; position: relative; z-index: 1; }
+.dev-brand { font-size: 8px; letter-spacing: 2.5px; color: rgba(255,255,255,.4); }
+.dev-hero-top h2 { font-size: 18px; font-weight: 700; margin-top: 5px; letter-spacing: .3px; }
+.dev-badge {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 9px; font-weight: 500;
+  color: #38D98C; background: rgba(56,217,140,.1); border: 1px solid rgba(56,217,140,.2);
+  padding: 4px 9px; border-radius: 20px;
+}
+.dev-badge i { width: 4px; height: 4px; border-radius: 50%; background: #38D98C; animation: blink 2s infinite; }
+.dev-hr { display: flex; align-items: baseline; gap: 8px; margin-top: 16px; position: relative; z-index: 1; }
+.dev-hr b { font-size: 54px; font-weight: 800; line-height: 1; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+.dev-hr span { font-size: 10.5px; color: rgba(255,255,255,.5); }
+.dev-ecg { height: 52px; margin-top: 2px; color: #38D98C; position: relative; z-index: 1; }
+.dev-ecg svg { width: 100%; height: 100%; }
+.dev-ecg path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 460; animation: ecgDraw 3s linear infinite; }
+.dev-hero-note { display: flex; align-items: center; gap: 5px; font-size: 9.5px; color: rgba(255,255,255,.45); margin-top: 8px; position: relative; z-index: 1; }
+.dev-hero-note svg { width: 12px; height: 12px; color: #38D98C; }
+
+.dev-stats { display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border-radius: 16px; padding: 13px 0; margin-top: 14px; box-shadow: 0 5px 16px rgba(20,24,33,.05); }
+.dev-stat { text-align: center; position: relative; }
+.dev-stat + .dev-stat::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 1px; background: var(--line); }
+.dev-stat b { display: block; font-size: 13.5px; font-weight: 700; }
+.dev-stat b em { font-style: normal; font-size: 9px; font-weight: 500; color: var(--faint); margin-left: 1px; }
+.dev-stat span { display: block; font-size: 9px; color: var(--faint); margin-top: 3px; }
+
+/* 心率异常告警 */
+.device-alert-layer {
+  position: absolute; inset: 0; z-index: 68; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; text-align: center; padding: 46px 26px; color: #fff;
+  opacity: 0; visibility: hidden; transition: opacity .25s;
+  background:
+    radial-gradient(360px 360px at 50% 33%, rgba(240,68,56,.5), transparent 72%),
+    linear-gradient(165deg, #260D0E, #0A0A0D 72%);
+}
+.device-alert-layer.is-open { opacity: 1; visibility: visible; }
+.da-heart {
+  width: 92px; height: 92px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 38% 30%, #FF8A7A, #E0241D 70%);
+  box-shadow: 0 0 0 0 rgba(240,68,56,.5); animation: alertPulse 1.1s infinite; margin-bottom: 18px;
+}
+.da-heart svg { width: 42px; height: 42px; fill: #fff; stroke: none; }
+.da-eyebrow { font-size: 9px; letter-spacing: 3px; color: rgba(255,255,255,.45); }
+.da-title { font-size: 22px; font-weight: 750; margin-top: 8px; letter-spacing: .5px; }
+.da-desc { font-size: 11px; line-height: 1.7; color: rgba(255,255,255,.6); margin-top: 8px; }
+.da-desc b { color: #FFB3AA; font-size: 14px; }
+.da-ring {
+  width: 128px; height: 128px; border-radius: 50%; margin: 20px 0 8px; position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border: 1px solid rgba(255,106,92,.4);
+  box-shadow: 0 0 0 12px rgba(240,68,56,.06), 0 0 40px rgba(240,68,56,.2);
+}
+.da-ring::before {
+  content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid transparent;
+  border-top-color: #FF7A6A; animation: spin 1.4s linear infinite;
+}
+.da-ring span { font-size: 50px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.da-ring small { font-size: 9px; color: rgba(255,255,255,.45); letter-spacing: 2px; margin-top: 3px; }
+.da-hint { font-size: 10px; line-height: 1.6; color: rgba(255,255,255,.5); margin-top: 10px; }
+.da-actions { width: 100%; margin-top: 26px; display: flex; flex-direction: column; gap: 9px; }
+.da-safe, .da-sos {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 14px; border-radius: 14px; font-size: 13px; font-weight: 650; letter-spacing: .3px;
+}
+.da-safe { background: #fff; color: #141821; box-shadow: 0 10px 24px rgba(0,0,0,.25); }
+.da-sos { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.22); color: #fff; }
+.da-safe svg, .da-sos svg { width: 17px; height: 17px; }
+.da-foot { display: flex; align-items: center; gap: 6px; font-size: 9px; color: rgba(255,255,255,.35); margin-top: 18px; }
+.da-foot i { width: 5px; height: 5px; border-radius: 50%; background: var(--red-2); animation: blink 1.2s infinite; }
 
 /* ============ 响应式 ============ */
 @media (max-height: 920px) and (min-width: 901px) {

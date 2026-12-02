@@ -131,6 +131,16 @@
     contacts: CONTACTS.slice()
   };
 
+  const device = {
+    name: 'CareBand Pro',
+    battery: 86,
+    hr: 72,
+    threshold: 120,
+    confirm: 15,
+    ring: true,
+    vibrate: true
+  };
+
   const $ = (s, root) => (root || document).querySelector(s);
   const $$ = (s, root) => Array.from((root || document).querySelectorAll(s));
   const icon = (n) => '<svg viewBox="0 0 24 24"><use href="#i-' + n + '"/></svg>';
@@ -207,6 +217,17 @@
             <span>村医、持证急救员与志愿者已就位</span>
           </div>
           <button class="guardian__btn" data-action="contacts">查看</button>
+        </div>
+
+        <div class="section-head"><h3>智能守护设备</h3><span class="link">异常心率自动报警</span></div>
+        <div class="device-card" data-action="device" role="button" tabindex="0">
+          <div class="device-ic">${icon('watch')}</div>
+          <div class="device-main">
+            <div class="device-name">${device.name} <span class="dev-online"><i></i>已连接</span></div>
+            <div class="device-sub">实时心率 <b data-live-hr>${device.hr}</b> 次/分 · 电量 ${device.battery}%</div>
+          </div>
+          <div class="device-ecg"><svg viewBox="0 0 54 24"><path d="M0 12h10l3-7 3 14 3-11 3 6h8l2-8 3 15 2-9 2 2h15"/></svg></div>
+          <span class="chev">${icon('chevron-right')}</span>
         </div>
 
         <div class="section-head"><h3>今日必学</h3><button class="link" data-action="go-learn">更多 ${icon('chevron-right')}</button></div>
@@ -415,6 +436,11 @@
             <span class="list-main"><b>健康档案</b><span>血型 O · 青霉素过敏 · 已完善</span></span>
             <span class="chev">${icon('chevron-right')}</span>
           </button>
+          <button class="list-row" data-action="device" style="width:100%;text-align:left">
+            <span class="list-ic li-teal">${icon('watch')}</span>
+            <span class="list-main"><b>智能设备</b><span>${device.name} · 心率异常自动报警</span></span>
+            <span class="chev">${icon('chevron-right')}</span>
+          </button>
           <div class="list-row">
             <span class="list-ic li-teal">${icon('download')}</span>
             <span class="list-main"><b>离线急救卡</b><span>无网络时可在锁屏查看</span></span>
@@ -617,6 +643,158 @@
       <div class="note">急救卡会保存在手机本地，即使没有信号，急救人员也能快速获取关键信息。</div>
       <div class="page-cta"><button class="btn btn-primary" data-action="download-card">${icon('download')}保存到手机 / 锁屏</button></div>
     `);
+  }
+
+  /* ================= 智能设备 ================= */
+  function openDevice() {
+    openPage('智能设备', `
+      <div class="dev-hero">
+        <div class="dev-hero-top">
+          <div><div class="dev-brand">CARE BAND · BLE 5.2</div><h2>${device.name}</h2></div>
+          <span class="dev-badge"><i></i>已连接</span>
+        </div>
+        <div class="dev-hr"><b data-live-hr>${device.hr}</b><span>次 / 分 · 实时心率</span></div>
+        <div class="dev-ecg"><svg viewBox="0 0 320 54" preserveAspectRatio="none"><path d="M0 30h37l8-18 10 36 9-30 8 18h33l6-24 9 40 7-22 6 6h183"/></svg></div>
+        <div class="dev-hero-note">${icon('shield')} 心率异常守护已开启 · 每秒采集一次</div>
+      </div>
+
+      <div class="dev-stats">
+        <div class="dev-stat"><b>${device.battery}<em>%</em></b><span>设备电量</span></div>
+        <div class="dev-stat"><b>已佩戴</b><span>佩戴检测</span></div>
+        <div class="dev-stat"><b>v1.2.4</b><span>固件版本</span></div>
+      </div>
+
+      <div class="section-head"><h3>异常心率守护</h3><span class="link">已开启</span></div>
+      <div class="list-card">
+        <div class="list-row">
+          <span class="list-ic li-red">${icon('activity')}</span>
+          <span class="list-main"><b>心率告警阈值</b><span>静息心率持续高于该值即触发</span></span>
+          <button class="chip is-active" data-action="device-threshold" style="font-size:10.5px;padding:6px 10px">${device.threshold} 次/分</button>
+        </div>
+        <div class="list-row">
+          <span class="list-ic li-amber">${icon('clock')}</span>
+          <span class="list-main"><b>未确认自动报警</b><span>倒计时结束仍无操作，自动呼叫 120</span></span>
+          <span style="font-size:11px;color:#F04438;font-weight:650">${device.confirm} 秒</span>
+        </div>
+        <div class="list-row">
+          <span class="list-ic li-blue">${icon('bell')}</span>
+          <span class="list-main"><b>响铃提示</b><span>检测异常时手环与手机同时响铃</span></span>
+          <button class="switch ${device.ring ? 'is-on' : ''}" data-action="device-toggle" data-kind="ring" aria-label="响铃提示"></button>
+        </div>
+        <div class="list-row">
+          <span class="list-ic li-violet">${icon('activity')}</span>
+          <span class="list-main"><b>震动提示</b><span>强震动提醒，直到确认或报警</span></span>
+          <button class="switch ${device.vibrate ? 'is-on' : ''}" data-action="device-toggle" data-kind="vibrate" aria-label="震动提示"></button>
+        </div>
+      </div>
+
+      <div class="note">当手环检测到心率持续异常，会先响铃并震动提醒；手机同步弹出确认窗口。${device.confirm} 秒内未确认，将自动报警、通知紧急联系人并发送实时位置。</div>
+
+      <div class="page-cta">
+        <button class="btn btn-primary" data-action="device-sim">${icon('zap')}模拟心率异常（演示）</button>
+        <button class="btn btn-ghost" data-action="device-test" style="margin-top:8px">${icon('bell')}测试响铃与震动</button>
+      </div>
+    `);
+  }
+
+  let deviceAlertTimer = null, deviceAlertOpen = false;
+  let alarmBeepTimer = null, alarmVibeTimer = null, alarmAudio = null;
+
+  function ensureAudio() {
+    try {
+      alarmAudio = alarmAudio || new (window.AudioContext || window.webkitAudioContext)();
+      if (alarmAudio.state === 'suspended') alarmAudio.resume();
+    } catch (e) { alarmAudio = null; }
+  }
+
+  function beep() {
+    ensureAudio();
+    if (!alarmAudio) return;
+    const t = alarmAudio.currentTime;
+    const o = alarmAudio.createOscillator();
+    const g = alarmAudio.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(940, t);
+    o.frequency.setValueAtTime(740, t + 0.18);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.28, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+    o.connect(g); g.connect(alarmAudio.destination);
+    o.start(t); o.stop(t + 0.4);
+  }
+
+  function startAlarmTone() {
+    stopAlarmTone();
+    if (device.ring) { beep(); alarmBeepTimer = setInterval(beep, 760); }
+    if (device.vibrate && navigator.vibrate) {
+      navigator.vibrate([260, 120, 260]);
+      alarmVibeTimer = setInterval(() => { if (navigator.vibrate) navigator.vibrate([260, 120, 260]); }, 1600);
+    }
+  }
+
+  function stopAlarmTone() {
+    clearInterval(alarmBeepTimer);
+    clearInterval(alarmVibeTimer);
+    alarmBeepTimer = null; alarmVibeTimer = null;
+    if (navigator.vibrate) navigator.vibrate(0);
+  }
+
+  function triggerDeviceAlert() {
+    if (deviceAlertOpen) return;
+    deviceAlertOpen = true;
+    device.hr = 138;
+    const layer = $('#deviceAlertLayer');
+    layer.innerHTML = `
+      <div class="da-heart">${icon('heart')}</div>
+      <div class="da-eyebrow">HEART RATE ALERT</div>
+      <h2 class="da-title">检测到心率异常</h2>
+      <p class="da-desc">心率 <b>138</b> 次 / 分，已持续 12 秒<br/>${device.name} 正在响铃并震动提醒</p>
+      <div class="da-ring"><span id="daNum">${device.confirm}</span><small>秒</small></div>
+      <p class="da-hint">如你安全，请点击下方确认；<br/>未确认将自动报警</p>
+      <div class="da-actions">
+        <button class="da-safe" data-action="device-safe">${icon('check')}我没事，取消报警</button>
+        <button class="da-sos" data-action="device-sos">${icon('phone-call')}需要帮助，立即呼救</button>
+      </div>
+      <p class="da-foot"><i></i>正在响铃 · 震动提示 · ${device.confirm} 秒后自动报警</p>`;
+    layer.classList.add('is-open');
+    startAlarmTone();
+
+    let n = device.confirm;
+    clearInterval(deviceAlertTimer);
+    deviceAlertTimer = setInterval(() => {
+      n--;
+      if (n <= 0) { autoDeviceAlarm(); return; }
+      const el = $('#daNum');
+      if (!el) { clearInterval(deviceAlertTimer); return; }
+      el.textContent = n;
+      el.animate([{ transform: 'scale(1.16)', opacity: .6 }, { transform: 'scale(1)', opacity: 1 }], { duration: 260, easing: 'ease-out' });
+      if (navigator.vibrate) navigator.vibrate(24);
+    }, 1000);
+  }
+
+  function closeDeviceAlert() {
+    clearInterval(deviceAlertTimer);
+    deviceAlertTimer = null;
+    stopAlarmTone();
+    deviceAlertOpen = false;
+    const layer = $('#deviceAlertLayer');
+    layer.classList.remove('is-open');
+    setTimeout(() => { if (!deviceAlertOpen) layer.innerHTML = ''; }, 280);
+  }
+
+  function autoDeviceAlarm() {
+    closeDeviceAlert();
+    device.hr = 76;
+    toast('15 秒未确认，已自动报警并通知紧急联系人');
+    openDispatch();
+  }
+
+  function testDeviceAlarm() {
+    ensureAudio();
+    beep();
+    setTimeout(beep, 420);
+    if (navigator.vibrate) navigator.vibrate([220, 110, 220]);
+    toast('已触发响铃与震动测试，请留意手机反馈');
   }
 
   /* ================= 呼救流程 ================= */
@@ -1045,6 +1223,26 @@
       case 'contacts': openContactSheet(); break;
       case 'assistant': openAssistant(); break;
       case 'health': openHealth(); break;
+      case 'device': openDevice(); break;
+      case 'device-sim': triggerDeviceAlert(); break;
+      case 'device-safe': closeDeviceAlert(); device.hr = 76; toast('已确认安全，本次心率异常已记录'); break;
+      case 'device-sos': closeDeviceAlert(); device.hr = 76; openDispatch(); break;
+      case 'device-test': testDeviceAlarm(); break;
+      case 'device-toggle': {
+        const k = el.dataset.kind;
+        device[k] = !device[k];
+        el.classList.toggle('is-on', device[k]);
+        toast((k === 'ring' ? '响铃提示' : '震动提示') + (device[k] ? '已开启' : '已关闭'));
+        break;
+      }
+      case 'device-threshold': {
+        const arr = [110, 120, 130, 140];
+        const i = arr.indexOf(device.threshold);
+        device.threshold = arr[(i + 1) % arr.length];
+        el.textContent = device.threshold + ' 次/分';
+        toast('心率告警阈值已调整为 ' + device.threshold + ' 次/分');
+        break;
+      }
       case 'er-card': openEmergencyCard(); break;
       case 'course': openCourse(el.dataset.id); break;
       case 'close-page': closePage(); break;
@@ -1192,6 +1390,12 @@
   });
 
   /* ================= 初始化 ================= */
+  setInterval(() => {
+    if (deviceAlertOpen) return;
+    device.hr = 68 + Math.floor(Math.random() * 16);
+    $$('[data-live-hr]').forEach((el) => { el.textContent = device.hr; });
+  }, 3000);
+
   renderHome();
   renderMap();
   renderLearn();
