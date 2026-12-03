@@ -5,6 +5,7 @@ import * as Location from 'expo-location';
 import { useAuth } from '../../auth/AuthContext';
 import { api, Vehicle, Aed } from '../../api/client';
 import { Screen, Card, Row, Txt, Badge, Spinner, EmptyState } from '../../components/UI';
+import { Icon } from '../../components/Icons';
 import { palette, spacing } from '../../theme';
 import { statusLabel } from '../../format';
 
@@ -45,6 +46,7 @@ export default function MapScreen() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [aeds, setAeds] = useState<Aed[]>([]);
   const [loading, setLoading] = useState(true);
+  const [mapW, setMapW] = useState(0);
   const [here, setHere] = useState<{ lat: number; lng: number } | null>(null);
 
   const load = async () => {
@@ -92,7 +94,7 @@ export default function MapScreen() {
   });
   const spanLat = Math.max(maxLat - minLat, 0.0001);
   const spanLng = Math.max(maxLng - minLng, 0.0001);
-  const usableW = width - PAD * 2;
+  const usableW = Math.max(0, (mapW || width - 64) - PAD * 2);
   const usableH = MAP_H - PAD * 2;
 
   const xy = (p: Pt) => ({
@@ -108,7 +110,7 @@ export default function MapScreen() {
   });
 
   return (
-    <Screen care={care}>
+    <Screen care={care} style={{ paddingBottom: 110 }}>
       <Card>
         <Row>
           <Txt variant="h2">资源地图</Txt>
@@ -120,7 +122,7 @@ export default function MapScreen() {
           真实坐标点位分布（示意图）· {here ? '已定位，AED 按距离排序' : '开启定位可按距离排序'}
         </Txt>
 
-        <View style={styles.map}>
+        <View style={styles.map} onLayout={(e) => setMapW(e.nativeEvent.layout.width)}>
           <View style={styles.grid} />
           {loading ? (
             <Spinner />
@@ -136,7 +138,7 @@ export default function MapScreen() {
                   onPress={() => (isVeh ? router.push('/fleet') : router.push('/aed/' + p.id))}
                   style={[styles.marker, { left: x - 14, top: y - 14, backgroundColor: isVeh ? palette.primary : palette.success }]}
                 >
-                  <Txt style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>{isVeh ? '🚑' : '❤️'}</Txt>
+                  <Icon name={isVeh ? 'van' : 'heart'} size={15} color="#FFFFFF" strokeWidth={2.2} />
                 </Pressable>
               );
             })
@@ -213,8 +215,8 @@ const styles = StyleSheet.create({
   map: {
     width: '100%',
     height: MAP_H,
-    backgroundColor: '#EAF2FB',
-    borderRadius: 12,
+    backgroundColor: '#EDEFE6',
+    borderRadius: 18,
     overflow: 'hidden',
     position: 'relative'
   },
@@ -225,7 +227,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     borderWidth: 1,
-    borderColor: '#CFE0F5'
+    borderColor: '#E1DDD0'
   },
   marker: {
     position: 'absolute',

@@ -2,13 +2,21 @@ import { Stack } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider } from '../auth/AuthContext';
+import { palette } from '../theme';
+
+const header = {
+  headerStyle: { backgroundColor: palette.bg },
+  headerTitleStyle: { color: palette.ink, fontSize: 17, fontWeight: '800' as const },
+  headerTintColor: palette.ink,
+  headerShadowVisible: false
+};
 
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
         <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#F4F6FB' } }}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.bg }, ...header }}>
           <Stack.Screen name="(auth)" />
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="incident/[id]" options={{ headerShown: true, title: '事件详情' }} />

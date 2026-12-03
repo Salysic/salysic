@@ -49,7 +49,7 @@ export default function Fleet() {
   };
 
   return (
-    <Screen care={care}>
+    <Screen care={care} style={{ paddingBottom: 110 }}>
       <Card>
         <Row>
           <Txt variant="h2">救护车队</Txt>
