@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Switch, Alert } from 'react-native';
+import { View, Switch, Alert, Linking } from 'react-native';
 import * as Location from 'expo-location';
 import { useAuth } from '../auth/AuthContext';
-import { api, showApiError, ApiError, VolunteerMe, VolunteerTask } from '../api/client';
+import { api, showApiError, ApiError, VolunteerMe, VolunteerTask, NearbyIncident } from '../api/client';
 import { Screen, Card, Row, Txt, Button, Badge, Spinner, EmptyState, Chip } from '../components/UI';
 import { palette, spacing } from '../theme';
 import { statusLabel, formatDateTime } from '../format';
@@ -38,6 +38,7 @@ export default function VolunteerCenter() {
   const [isVol, setIsVol] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [applyPlace, setApplyPlace] = useState(APPLY_PLACES[0].id);
+  const [nearby, setNearby] = useState<NearbyIncident[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -59,6 +60,56 @@ export default function VolunteerCenter() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (isVol !== true || !me || me.pending) return;
+    let alive = true;
+    const fetchNearby = async () => {
+      try {
+        const d = await api.incidentsNearby();
+        if (alive) setNearby(d.items);
+      } catch { /* 忽略轮询错误 */ }
+    };
+    fetchNearby();
+    const t = setInterval(fetchNearby, 5000);
+    return () => { alive = false; clearInterval(t); };
+  }, [isVol, me?.id, me?.pending]);
+
+  const refreshNearby = async () => {
+    try { const d = await api.incidentsNearby(); setNearby(d.items); } catch { /* ignore */ }
+  };
+  const respondIncident = async (id: string) => {
+    setBusy(true);
+    try {
+      await api.incidentRespond(id);
+      Alert.alert('已响应', '已通知求救者，请尽快前往现场。');
+      await refreshNearby();
+      await load();
+    } catch (e) {
+      Alert.alert('提示', errHint(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const declineIncident = async (id: string) => {
+    setBusy(true);
+    try {
+      await api.incidentDecline(id, '当前无法前往');
+      await refreshNearby();
+    } catch (e) {
+      Alert.alert('提示', errHint(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const callReporter = async (id: string) => {
+    try {
+      const c = await api.incidentCall(id);
+      await Linking.openURL(c.telUrl);
+    } catch (e) {
+      Alert.alert('提示', errHint(e));
+    }
+  };
 
   const toggleDuty = async (on: boolean) => {
     setBusy(true);
@@ -192,6 +243,58 @@ export default function VolunteerCenter() {
             trackColor={{ false: '#E5E7EB', true: palette.success }}
           />
         </Row>
+      </Card>
+
+      <Card>
+        <Row>
+          <Txt variant="bold">附近求助（{nearby.length}）</Txt>
+          <Txt variant="caption" style={{ color: palette.primary }} onPress={refreshNearby}>
+            刷新
+          </Txt>
+        </Row>
+        <Txt variant="caption" style={{ color: palette.muted, marginTop: 2 }}>
+          {me.pending ? '资质审核中，暂不能响应' : me.duty ? '值守中，每 5 秒自动刷新附近求救' : '开启值守后可实时接收附近求救'}
+        </Txt>
+        <View style={{ height: spacing.sm }} />
+        {nearby.length === 0 ? (
+          <EmptyState title="暂无进行中的求助" hint="有人呼救时会自动出现在这里" />
+        ) : (
+          nearby.map((n) => (
+            <Card key={n.id} style={{ backgroundColor: n.respondedByMe ? '#EDF8F2' : '#FFF7F5', marginBottom: spacing.sm }}>
+              <Row>
+                <Txt variant="bold" style={{ flex: 1 }} numberOfLines={1}>{n.publicNo}</Txt>
+                <Badge
+                  label={n.respondedByMe ? '已响应' : n.declinedByMe ? '已反馈无法前往' : '待响应'}
+                  tone={n.respondedByMe ? 'success' : n.declinedByMe ? 'muted' : 'danger'}
+                />
+              </Row>
+              <Txt variant="caption" style={{ color: palette.muted, marginTop: 2 }}>
+                {n.place}
+                {n.distanceMeters != null ? ` · 约 ${n.distanceMeters} 米` : ''}
+                {` · ${formatDateTime(n.createdAt)}`}
+              </Txt>
+              <Txt variant="caption" style={{ color: palette.muted, marginTop: 2 }} numberOfLines={2}>
+                症状：{n.symptoms.join('、') || '紧急求助'}
+                {n.primaryResponder ? ` · ${n.primaryResponder} 已响应` : ''}
+              </Txt>
+              <View style={{ flexDirection: 'row', marginTop: spacing.sm }}>
+                {!n.respondedByMe && !n.declinedByMe && (
+                  <>
+                    <Button title="立即响应" style={{ flex: 1 }} loading={busy} onPress={() => respondIncident(n.id)} />
+                    <View style={{ width: spacing.sm }} />
+                    <Button title="无法前往" variant="outline" style={{ flex: 1 }} loading={busy} onPress={() => declineIncident(n.id)} />
+                  </>
+                )}
+                {n.respondedByMe && (
+                  <Button title="呼叫求救者" variant="primary" style={{ flex: 1 }} onPress={() => callReporter(n.id)} />
+                )}
+                {!n.respondedByMe && n.declinedByMe && (
+                  <Button title="呼叫求救者" variant="outline" style={{ flex: 1 }} onPress={() => callReporter(n.id)} />
+                )}
+              </View>
+            </Card>
+          ))
+        )}
       </Card>
 
       <Card>

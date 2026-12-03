@@ -49,7 +49,18 @@ export interface Incident {
   dispatch: { id: string; status: string; etaMinutes: number | null; vehicle: { id: string; name: string; battery: number; supplies: Record<string, number> } | null; volunteer: { id: string; name: string; level: string } | null } | null;
   timeline: { seq: number; type: string; at: string; payload: Record<string, any> }[];
   responses: { userId: string; name: string; kind: string; at: string }[];
+  declines: { userId: string; name: string; reason: string | null; at: string }[];
+  responder: { id: string; name: string } | null;
+  responderAt: string | null;
+  calls: { id: string; callerName: string; calleeName: string; purpose: string; status: string; at: string }[];
 }
+export interface NearbyIncident {
+  id: string; publicNo: string; placeId: string; place: string; status: string;
+  symptoms: string[]; createdAt: string; location: { lat: number | null; lng: number | null };
+  distanceMeters: number | null; responsesCount: number; respondedByMe: boolean; declinedByMe: boolean;
+  primaryResponder: string | null;
+}
+export interface CallTarget { role: string; label: string; name: string; phone: string; userId: string | null }
 export interface PlaceOption { id: string; parentId: string | null; name: string; type: string; level: number; center: { lat: number | null; lng: number | null } }
 export interface RescuerApplication {
   id: string; placeId: string; place: string; realName: string; phone: string | null;
@@ -123,6 +134,10 @@ export const api = {
   incidentArrive: (id: string) => apiFetch<Incident>(`/incidents/${id}/arrive`, { method: 'POST' }),
   incidentClose: (id: string) => apiFetch<Incident>(`/incidents/${id}/close`, { method: 'POST' }),
   incidentRespond: (id: string, note?: string) => apiFetch<{ incident: Incident; responded: boolean }>(`/incidents/${id}/respond`, { method: 'POST', body: { note } }),
+  incidentsNearby: () => apiFetch<{ items: NearbyIncident[]; duty: boolean }>('/incidents/nearby'),
+  incidentDecline: (id: string, reason?: string) => apiFetch<{ declined: boolean; already: boolean }>(`/incidents/${id}/decline`, { method: 'POST', body: { reason } }),
+  callTargets: (id: string) => apiFetch<{ items: CallTarget[] }>(`/incidents/${id}/call-targets`),
+  incidentCall: (id: string, toUserId?: string, purpose?: string) => apiFetch<{ id: string; name: string; phone: string; telUrl: string }>(`/incidents/${id}/call`, { method: 'POST', body: { toUserId, purpose } }),
   places: () => apiFetch<{ items: PlaceOption[] }>('/places'),
 
   /* ---------------- 车辆 ---------------- */

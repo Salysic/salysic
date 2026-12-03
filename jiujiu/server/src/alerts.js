@@ -108,15 +108,64 @@ function onIncidentCreated(incident) {
   return first;
 }
 
-/* 有人响应：登记响应并终止该事件的升级任务。 */
+/* 有人响应：登记响应、标记首位响应人，终止升级并告知其他已收到告警的人。 */
 function recordResponse(incidentId, user, kind, note) {
   const exist = db.get().prepare('SELECT id FROM incident_responses WHERE incident_id = ? AND user_id = ?').get(incidentId, user.id);
-  if (!exist) {
-    db.get().prepare('INSERT INTO incident_responses (id,incident_id,user_id,kind,note,created_at) VALUES (?,?,?,?,?,?)')
-      .run(id('rsp'), incidentId, user.id, kind || 'volunteer', note || '', now());
+  if (exist) return false;
+  const inc = db.get().prepare('SELECT * FROM incidents WHERE id = ?').get(incidentId);
+  if (!inc) return false;
+  db.get().prepare('INSERT INTO incident_responses (id,incident_id,user_id,kind,note,created_at) VALUES (?,?,?,?,?,?)')
+    .run(id('rsp'), incidentId, user.id, kind || 'volunteer', note || '', now());
+  const first = !inc.responder_id;
+  if (first) {
+    db.get().prepare('UPDATE incidents SET responder_id = ?, responder_at = ?, version = version + 1 WHERE id = ?')
+      .run(user.id, now(), incidentId);
   }
   db.get().prepare("UPDATE incident_alert_jobs SET status='done' WHERE incident_id = ? AND status='pending'").run(incidentId);
-  return !exist;
+
+  try {
+    const alerted = db.get().prepare(`SELECT DISTINCT user_id FROM notifications
+      WHERE entity_type = 'incident' AND entity_id = ? AND type IN ('incident.alert','incident.alert.wide')`).all(incidentId);
+    const admins = adminTargets(inc);
+    const targets = Array.from(new Set([...alerted.map((r) => r.user_id), ...admins.map((u) => u.id)]))
+      .filter((uid) => uid !== user.id);
+    if (targets.length) {
+      notify.notifyUsers(targets, {
+        type: 'incident.taken', level: 'info',
+        title: first ? '已有救护员响应' : '又有救护员响应',
+        body: user.name + '（' + (kind === 'admin' ? '辖区管理员' : '救护员') + '）已响应事件 ' + inc.public_no + '，无需重复前往。',
+        entityType: 'incident', entityId: incidentId, placeId: inc.place_id
+      });
+    }
+  } catch (e) { /* 通知失败不影响响应 */ }
+  return true;
+}
+
+/* 无法前往：不影响升级任务，仅告知辖区管理员。 */
+function recordDecline(incidentId, user, reason) {
+  const inc = db.get().prepare('SELECT * FROM incidents WHERE id = ?').get(incidentId);
+  if (!inc) return false;
+  const exist = db.get().prepare('SELECT id FROM incident_declines WHERE incident_id = ? AND user_id = ?').get(incidentId, user.id);
+  if (exist) return false;
+  db.get().prepare('INSERT INTO incident_declines (id,incident_id,user_id,reason,created_at) VALUES (?,?,?,?,?)')
+    .run(id('dcl'), incidentId, user.id, reason || '', now());
+  addEvent(incidentId, 'declined', user.id, { name: user.name, reason: reason || '' });
+  try {
+    const targets = adminTargets(inc).map((u) => u.id);
+    if (targets.length) {
+      notify.notifyUsers(targets, {
+        type: 'incident.declined', level: 'warning', title: '救护员无法前往',
+        body: user.name + ' 对事件 ' + inc.public_no + ' 反馈无法前往' + (reason ? '：' + reason : ''),
+        entityType: 'incident', entityId: incidentId, placeId: inc.place_id
+      });
+    }
+  } catch (e) { /* ignore */ }
+  return true;
+}
+
+function declinesOf(incidentId) {
+  return db.get().prepare(`SELECT d.*, u.name FROM incident_declines d JOIN users u ON u.id = d.user_id
+    WHERE d.incident_id = ? ORDER BY d.created_at ASC`).all(incidentId);
 }
 
 /* 管理员主动派车/指派志愿者也视为已响应，停止升级。 */
@@ -163,6 +212,6 @@ function startSweeper() {
 }
 
 module.exports = {
-  onIncidentCreated, recordResponse, markHandled, responsesOf,
-  sweep, startSweeper, fanout, haversineKm
+  onIncidentCreated, recordResponse, recordDecline, markHandled, responsesOf, declinesOf,
+  sweep, startSweeper, fanout, haversineKm, validCoord
 };

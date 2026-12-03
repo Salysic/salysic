@@ -106,9 +106,12 @@ async function init() {
 
 /* 轻量迁移：为已有库补齐后来新增的列（失败说明列已存在，忽略）。 */
 function migrate(d) {
-  const columns = [['lat', 'REAL'], ['lng', 'REAL'], ['location_at', 'TEXT']];
-  columns.forEach(([name, type]) => {
-    try { d.exec('ALTER TABLE volunteers ADD COLUMN ' + name + ' ' + type); } catch (e) { /* 已存在 */ }
+  const columns = [
+    ['volunteers', 'lat', 'REAL'], ['volunteers', 'lng', 'REAL'], ['volunteers', 'location_at', 'TEXT'],
+    ['incidents', 'responder_id', 'TEXT'], ['incidents', 'responder_at', 'TEXT']
+  ];
+  columns.forEach(([table, name, type]) => {
+    try { d.exec('ALTER TABLE ' + table + ' ADD COLUMN ' + name + ' ' + type); } catch (e) { /* 已存在 */ }
   });
 }
 

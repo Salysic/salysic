@@ -326,9 +326,13 @@
   async function incidentDetail(id) {
     const d = await api('/admin/incidents/' + encodeURIComponent(id));
     const timeline = (d.timeline || []).map((t) => {
-      const labels = { created: '创建呼救', dispatched: '已派车', arrived: '车辆到达', closed: '事件结案', cancelled: '事件取消', note: '调度备注' };
-      const detail = t.payload && t.payload.vehicle ? ('车辆：' + t.payload.vehicle + '，预计 ' + t.payload.eta + ' 分钟') :
-        t.payload && t.payload.note ? t.payload.note : (t.payload && t.payload.reason ? t.payload.reason : '');
+      const labels = { created: '创建呼救', dispatched: '已派车', arrived: '车辆到达', closed: '事件结案', cancelled: '事件取消', note: '调度备注', alerted: '已通知 500 米救护员', alert_escalated: '无人响应，扩大至 2 公里', responded: '救护员响应', declined: '救护员无法前往', call: '发起通话' };
+      let detail = '';
+      if (t.payload && t.payload.vehicle) detail = '车辆：' + t.payload.vehicle + '，预计 ' + t.payload.eta + ' 分钟';
+      else if (t.payload && t.payload.from) detail = t.payload.from + ' → ' + t.payload.to + (t.payload.purpose ? '（' + t.payload.purpose + '）' : '');
+      else if (t.payload && t.payload.name && t.type === 'responded') detail = t.payload.name + ' 已接警';
+      else if (t.payload && t.payload.name && t.type === 'declined') detail = t.payload.name + ' 反馈无法前往' + (t.payload.reason ? '：' + t.payload.reason : '');
+      else detail = t.payload && t.payload.note ? t.payload.note : (t.payload && t.payload.reason ? t.payload.reason : '');
       return '<div class="tl-item"><b>' + esc(labels[t.type] || t.type) + '</b><span>' + fmt(t.at, true) + '</span>' + (detail ? '<p>' + esc(detail) + '</p>' : '') + '</div>';
     }).join('');
     const vehOptions = [{ value: '', label: '自动选择最近车辆' }].concat((d.options.vehicles || []).map((v) => ({ value: v.id, label: v.name + ' · 电量 ' + v.battery + '%' })));
@@ -345,7 +349,10 @@
           '<div class="kv"><span>症状</span><b>' + esc((d.symptoms || []).join(' / ') || '—') + '</b></div>' +
           '<div class="kv"><span>位置</span><b>' + (d.location.lat ? d.location.lat.toFixed(5) + ', ' + d.location.lng.toFixed(5) : '—') + '</b></div>' +
           '<div class="kv"><span>呼救人</span><b>' + esc(d.reporter ? d.reporter.name : '—') + '</b></div>' +
+          '<div class="kv"><span>首位响应</span><b>' + (d.responder ? esc(d.responder.name) + '<span class="sub">' + fmt(d.responderAt, true) + '</span>' : '等待响应') + '</b></div>' +
+          '<div class="kv"><span>响应人数</span><b>' + ((d.responses || []).length + ' 人响应 · ' + (d.declines || []).length + ' 人无法前往') + '</b></div>' +
           '<div class="kv"><span>响应时长</span><b>' + (d.durationMinutes !== null ? d.durationMinutes + ' 分钟' : '进行中') + '</b></div>' +
+          ((d.calls || []).length ? '<div class="kv"><span>最近通话</span><b>' + (d.calls || []).slice(0, 2).map((c) => esc(c.callerName + ' → ' + c.calleeName) + '<span class="sub">' + fmt(c.at, true) + '</span>').join('') + '</b></div>' : '') +
         '</div>' +
         '<div>' +
           '<div class="card" style="margin:0"><div class="card-head"><h2>处置动作</h2></div><div class="card-body">' +
@@ -355,6 +362,7 @@
             (canClose ? '<div class="field"><label>备注（可选）</label><textarea id="incNote" placeholder="现场情况、处置结果…"></textarea></div>' +
               '<div style="display:flex;gap:8px"><button class="primary" style="flex:1" data-act="do-close" data-id="' + esc(d.id) + '">结案</button>' +
               '<button class="danger-btn" style="flex:1" data-act="do-cancel" data-id="' + esc(d.id) + '">取消事件</button></div>' : '') +
+            (d.contact && d.contact.phone ? '<div class="divider"></div><button class="primary" style="width:100%" data-act="incident-call" data-id="' + esc(d.id) + '" data-phone="' + esc(d.contact.phone) + '">📞 呼叫求救者 ' + esc(d.contact.phone) + '</button>' : '') +
             '<div class="divider"></div><button class="ghost" style="width:100%" data-act="incident-note" data-id="' + esc(d.id) + '">添加调度备注</button>' +
           '</div></div>' +
         '</div>' +
@@ -1460,6 +1468,14 @@
           toast('备注已添加'); closeModal(); incidentDetail(el.dataset.id);
         } catch (e) { toast(e.message); }
       };
+    },
+    'incident-call': async (el) => {
+      try {
+        const c = await api('/incidents/' + encodeURIComponent(el.dataset.id) + '/call', { method: 'POST', body: { purpose: '管理员联系求救者' } });
+        toast('正在呼叫 ' + c.name + ' ' + c.phone);
+        window.location.href = c.telUrl;
+        setTimeout(() => incidentDetail(el.dataset.id), 1200);
+      } catch (e) { toast(e.message); }
     },
     'export-incidents': () => {
       const f = state.filters.incidents;

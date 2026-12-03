@@ -5,10 +5,20 @@ const { authRequired, requireRole, canPlace, audit, id, now, idempotency } = req
 const events = require('../events');
 const notify = require('../notify');
 const alerts = require('../alerts');
+const security = require('../security');
 
 const router = express.Router();
 
 const ADMIN_ROLES = ['platform_admin', 'region_admin', 'org_admin', 'dispatcher'];
+
+/* 当前用户对事件的访问角色：reporter / admin / volunteer / null */
+function incidentAccess(user, row) {
+  if (row.reporter_id === user.id) return 'reporter';
+  const isAdmin = user.roles.some((r) => ADMIN_ROLES.includes(r.role));
+  if (isAdmin && canPlace(user, row.place_id)) return 'admin';
+  const vol = db.get().prepare('SELECT id FROM volunteers WHERE user_id = ? AND place_id = ?').get(user.id, row.place_id);
+  return vol ? 'volunteer' : null;
+}
 
 function haversine(a, b, c, d) {
   if ([a, b, c, d].some((v) => typeof v !== 'number')) return 999;
@@ -26,6 +36,11 @@ function incidentView(row) {
     : null;
   const timeline = db.get().prepare('SELECT * FROM dispatch_events WHERE incident_id = ? ORDER BY seq ASC').all(row.id);
   const place = db.get().prepare('SELECT name FROM places WHERE id = ?').get(row.place_id);
+  const responder = row.responder_id
+    ? db.get().prepare('SELECT id, name FROM users WHERE id = ?').get(row.responder_id)
+    : null;
+  const calls = db.get().prepare(`SELECT c.*, u.name AS caller_name FROM call_sessions c
+    LEFT JOIN users u ON u.id = c.caller_id WHERE c.incident_id = ? ORDER BY c.created_at DESC`).all(row.id);
   return {
     id: row.id, publicNo: row.public_no, source: row.source, placeId: row.place_id, reporterId: row.reporter_id,
     place: place ? place.name : '', status: row.status,
@@ -40,7 +55,14 @@ function incidentView(row) {
       volunteer: volunteer ? { id: volunteer.id, name: volunteer.name, level: volunteer.level } : null
     } : null,
     timeline: timeline.map((t) => ({ seq: t.seq, type: t.type, at: t.created_at, payload: JSON.parse(t.payload_json || '{}') })),
-    responses: alerts.responsesOf(row.id).map((r) => ({ userId: r.user_id, name: r.name, kind: r.kind, at: r.created_at }))
+    responses: alerts.responsesOf(row.id).map((r) => ({ userId: r.user_id, name: r.name, kind: r.kind, at: r.created_at })),
+    declines: alerts.declinesOf(row.id).map((d) => ({ userId: d.user_id, name: d.name, reason: d.reason, at: d.created_at })),
+    responder: responder ? { id: responder.id, name: responder.name } : null,
+    responderAt: row.responder_at || null,
+    calls: calls.map((c) => ({
+      id: c.id, callerName: c.caller_name || '', calleeName: c.callee_name || '',
+      purpose: c.purpose || '', status: c.status, at: c.created_at
+    }))
   };
 }
 
@@ -144,6 +166,36 @@ router.get('/incidents', authRequired, (req, res) => {
   res.json({ ok: true, data: { items: rows.map(incidentView) } });
 });
 
+/* 救护员端：附近进行中的求助（含距离、响应状态），用于值守页实时接警。 */
+router.get('/incidents/nearby', authRequired, (req, res) => {
+  const vol = db.get().prepare('SELECT * FROM volunteers WHERE user_id = ?').get(req.user.id);
+  if (!vol) return res.status(403).json({ ok: false, code: 'NOT_VOLUNTEER', message: '仅救护员可查看附近求助' });
+  const rows = db.get().prepare("SELECT * FROM incidents WHERE status IN ('created','dispatched','enroute','arrived') ORDER BY created_at DESC LIMIT 50").all();
+  const items = rows.filter((r) => {
+    if (r.place_id === vol.place_id) return true;
+    if (alerts.validCoord(vol.lat, vol.lng) && alerts.validCoord(r.lat, r.lng)) {
+      return alerts.haversineKm(r.lat, r.lng, vol.lat, vol.lng) * 1000 <= 2000;
+    }
+    return false;
+  }).map((r) => {
+    const responses = alerts.responsesOf(r.id);
+    const declines = alerts.declinesOf(r.id);
+    const primary = r.responder_id ? db.get().prepare('SELECT name FROM users WHERE id = ?').get(r.responder_id) : null;
+    const distance = alerts.validCoord(vol.lat, vol.lng) && alerts.validCoord(r.lat, r.lng)
+      ? Math.round(alerts.haversineKm(r.lat, r.lng, vol.lat, vol.lng) * 1000)
+      : null;
+    return {
+      id: r.id, publicNo: r.public_no, placeId: r.place_id, place: db.get().prepare('SELECT name FROM places WHERE id=?').get(r.place_id)?.name || '',
+      status: r.status, symptoms: JSON.parse(r.symptoms_json || '[]'), createdAt: r.created_at,
+      location: { lat: r.lat, lng: r.lng }, distanceMeters: distance,
+      responsesCount: responses.length, respondedByMe: responses.some((x) => x.user_id === req.user.id),
+      declinedByMe: declines.some((x) => x.user_id === req.user.id),
+      primaryResponder: primary ? primary.name : null
+    };
+  });
+  res.json({ ok: true, data: { items, duty: !!vol.duty } });
+});
+
 router.get('/incidents/:id', authRequired, (req, res) => {
   const row = db.get().prepare('SELECT * FROM incidents WHERE id = ?').get(req.params.id);
   if (!row) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: '事件不存在' });
@@ -177,6 +229,101 @@ router.post('/incidents/:id/respond', authRequired, (req, res) => {
     audit(req.user.id, 'incident.respond', 'incident', row.id, row.place_id, { kind: isAdmin ? 'admin' : 'volunteer' });
   }
   res.json({ ok: true, data: { incident: incidentView(db.get().prepare('SELECT * FROM incidents WHERE id=?').get(row.id)), responded: true } });
+});
+
+/* 救护员反馈无法前往：不影响 15 秒升级逻辑，但会告知辖区管理员。 */
+router.post('/incidents/:id/decline', authRequired, (req, res) => {
+  const row = db.get().prepare('SELECT * FROM incidents WHERE id = ?').get(req.params.id);
+  if (!row) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: '事件不存在' });
+  const role = incidentAccess(req.user, row);
+  if (!role || role === 'reporter') {
+    return res.status(403).json({ ok: false, code: 'NOT_RESPONDER', message: '仅救护员或管理员可反馈' });
+  }
+  if (['closed', 'cancelled'].includes(row.status)) {
+    return res.status(409).json({ ok: false, code: 'CONFLICT_INCIDENT_STATE', message: '事件已结束' });
+  }
+  const reason = (req.body || {}).reason || '';
+  const ok = alerts.recordDecline(row.id, req.user, reason);
+  if (ok) audit(req.user.id, 'incident.decline', 'incident', row.id, row.place_id, { reason });
+  res.json({ ok: true, data: { declined: true, already: !ok } });
+});
+
+/* 一键通话：返回本次事件可呼叫的联系人（按身份区分）。 */
+router.get('/incidents/:id/call-targets', authRequired, (req, res) => {
+  const row = db.get().prepare('SELECT * FROM incidents WHERE id = ?').get(req.params.id);
+  if (!row) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: '事件不存在' });
+  const role = incidentAccess(req.user, row);
+  if (!role) return res.status(403).json({ ok: false, code: 'FORBIDDEN_SCOPE', message: '无权查看该事件' });
+  const items = [];
+  const push = (targetRole, label, user) => {
+    if (!user || !user.phone) return;
+    if (items.some((x) => x.phone === user.phone)) return;
+    items.push({ role: targetRole, label, name: user.name, phone: user.phone, userId: user.id || null });
+  };
+  if (role === 'reporter') {
+    if (row.responder_id) {
+      const r = db.get().prepare('SELECT id,name,phone FROM users WHERE id = ?').get(row.responder_id);
+      push('responder', '响应救护员', r);
+    }
+    const vols = alerts.responsesOf(row.id)
+      .filter((r) => r.user_id !== row.responder_id)
+      .map((r) => db.get().prepare('SELECT id,name,phone FROM users WHERE id = ?').get(r.user_id))
+      .filter(Boolean);
+    vols.slice(0, 1).forEach((v) => push('responder', '响应救护员', v));
+    try {
+      security.usersWithPermission(req.user, ['incident.dispatch'])
+        .filter((u) => notify.placeVisible(u, row.place_id) && u.phone)
+        .slice(0, 3)
+        .forEach((u) => push('admin', '辖区管理员', u));
+    } catch (e) { /* ignore */ }
+  } else {
+    push('reporter', '求救者', { id: row.reporter_id, name: row.contact_name || '求救者', phone: row.contact_phone });
+    if (row.responder_id && row.responder_id !== req.user.id) {
+      const r = db.get().prepare('SELECT id,name,phone FROM users WHERE id = ?').get(row.responder_id);
+      push('responder', '首位响应人', r);
+    }
+  }
+  res.json({ ok: true, data: { items } });
+});
+
+/* 一键通话：记录呼叫并发起通知，客户端随后拉起系统拨号。 */
+router.post('/incidents/:id/call', authRequired, (req, res) => {
+  const row = db.get().prepare('SELECT * FROM incidents WHERE id = ?').get(req.params.id);
+  if (!row) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: '事件不存在' });
+  const role = incidentAccess(req.user, row);
+  if (!role) return res.status(403).json({ ok: false, code: 'FORBIDDEN_SCOPE', message: '无权呼叫该事件联系人' });
+  const b = req.body || {};
+  let calleeId = b.toUserId || null;
+  let name = '';
+  let phone = '';
+  if (!calleeId || calleeId === row.reporter_id) {
+    calleeId = row.reporter_id;
+    name = row.contact_name || '求救者';
+    phone = row.contact_phone;
+  } else {
+    const u = db.get().prepare('SELECT id,name,phone FROM users WHERE id = ?').get(calleeId);
+    if (!u) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: '联系人不存在' });
+    name = u.name;
+    phone = u.phone;
+  }
+  const cleanPhone = String(phone || '').replace(/[^\d+]/g, '');
+  if (!cleanPhone) return res.status(400).json({ ok: false, code: 'NO_PHONE', message: '对方未登记联系电话' });
+  const purpose = String(b.purpose || (role === 'reporter' ? '呼救者联系救援' : '救援人员联系求救者')).slice(0, 60);
+  const callId = id('call');
+  db.get().prepare(`INSERT INTO call_sessions (id,incident_id,caller_id,callee_id,callee_name,callee_phone,purpose,status,created_at)
+    VALUES (?,?,?,?,?,?,?,?,?)`)
+    .run(callId, row.id, req.user.id, calleeId, name, cleanPhone, purpose, 'dialed', now());
+  addEvent(row.id, 'call', req.user.id, { from: req.user.name, to: name, phone: cleanPhone, purpose });
+  if (calleeId && calleeId !== req.user.id) {
+    notify.notifyUsers([calleeId], {
+      type: 'incident.call', level: 'critical', title: '来电提醒',
+      body: req.user.name + ' 正在通过平台呼叫你（事件 ' + row.public_no + '），请留意来电。',
+      entityType: 'incident', entityId: row.id, placeId: row.place_id
+    });
+  }
+  events.publish('incident.call', row.place_id, { incidentId: row.id, caller: req.user.name, callee: name });
+  audit(req.user.id, 'incident.call', 'incident', row.id, row.place_id, { calleeId, purpose });
+  res.status(201).json({ ok: true, data: { id: callId, name, phone: cleanPhone, telUrl: 'tel:' + cleanPhone } });
 });
 
 router.post('/incidents/:id/cancel', authRequired, (req, res) => {

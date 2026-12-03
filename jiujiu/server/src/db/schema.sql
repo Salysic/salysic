@@ -97,6 +97,29 @@ CREATE TABLE IF NOT EXISTS dispatch_events (
   created_at TEXT NOT NULL
 );
 
+-- 现场响应：救护员/管理员反馈无法前往（响应记录见文件末尾 incident_responses）
+CREATE TABLE IF NOT EXISTS incident_declines (
+  id TEXT PRIMARY KEY,
+  incident_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  reason TEXT,
+  created_at TEXT NOT NULL
+);
+
+-- 一键电话呼叫记录
+CREATE TABLE IF NOT EXISTS call_sessions (
+  id TEXT PRIMARY KEY,
+  incident_id TEXT NOT NULL,
+  caller_id TEXT NOT NULL,
+  callee_id TEXT,
+  callee_name TEXT,
+  callee_phone TEXT,
+  purpose TEXT,
+  status TEXT NOT NULL DEFAULT 'dialed',
+  created_at TEXT NOT NULL,
+  ended_at TEXT
+);
+
 CREATE TABLE IF NOT EXISTS vehicles (
   id TEXT PRIMARY KEY,
   place_id TEXT NOT NULL,

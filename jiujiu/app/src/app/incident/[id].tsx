@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Alert } from 'react-native';
+import { View, Alert, Linking } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useAuth, useIsAdmin } from '../../auth/AuthContext';
-import { api, showApiError, Incident } from '../../api/client';
+import { api, showApiError, Incident, CallTarget } from '../../api/client';
 import { Screen, Card, Row, Txt, Button, Badge, Spinner, Divider } from '../../components/UI';
 import { palette, spacing } from '../../theme';
 import { statusLabel, formatDateTime, durationMinutes, relativeTime } from '../../format';
@@ -16,7 +16,9 @@ const TIMELINE_LABEL: Record<string, string> = {
   cancelled: '事件取消',
   alerted: '已通知 500 米救护员',
   alert_escalated: '无人响应，已扩大至 2 公里',
-  responded: '救护员响应'
+  responded: '救护员响应',
+  declined: '救护员无法前往',
+  call: '发起通话'
 };
 const TIMELINE_ICON: Record<string, string> = {
   created: '🆘',
@@ -27,7 +29,9 @@ const TIMELINE_ICON: Record<string, string> = {
   cancelled: '🚫',
   alerted: '📣',
   alert_escalated: '📢',
-  responded: '🙋'
+  responded: '🙋',
+  declined: '🙅',
+  call: '📞'
 };
 
 export default function IncidentDetail() {
@@ -35,6 +39,7 @@ export default function IncidentDetail() {
   const { user, care } = useAuth();
   const isAdmin = useIsAdmin();
   const [data, setData] = useState<Incident | null>(null);
+  const [targets, setTargets] = useState<CallTarget[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -59,12 +64,35 @@ export default function IncidentDetail() {
     };
   }, [load]);
 
+  useEffect(() => {
+    if (!data) return;
+    let alive = true;
+    api.callTargets(data.id)
+      .then((d) => { if (alive) setTargets(d.items); })
+      .catch(() => { if (alive) setTargets([]); });
+    return () => { alive = false; };
+  }, [data?.id]);
+
   const act = async (fn: () => Promise<any>, okMsg: string) => {
     setBusy(true);
     try {
       await fn();
       await load();
       Alert.alert('提示', okMsg);
+    } catch (e) {
+      showApiError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const callTarget = async (t: CallTarget) => {
+    if (!data) return;
+    setBusy(true);
+    try {
+      const c = await api.incidentCall(data.id, t.userId || undefined);
+      await load();
+      await Linking.openURL(c.telUrl);
     } catch (e) {
       showApiError(e);
     } finally {
@@ -201,6 +229,11 @@ export default function IncidentDetail() {
               🙋 {r.name} · {r.kind === 'admin' ? '辖区管理员' : '救护员'} · {relativeTime(r.at)}
             </Txt>
           ))}
+          {data.responder && (
+            <Txt variant="caption" style={{ color: palette.success, marginTop: 4 }}>
+              首位响应：{data.responder.name}
+            </Txt>
+          )}
           <Button
             title="我已前往，响应求助"
             style={{ marginTop: spacing.sm }}
@@ -209,6 +242,45 @@ export default function IncidentDetail() {
           />
         </Card>
       )}
+
+      <Card>
+        <Row>
+          <Txt variant="bold">一键通话</Txt>
+          <Badge label="电话直呼" tone="muted" />
+        </Row>
+        <Txt variant="caption" style={{ color: palette.muted, marginTop: 2 }}>
+          点击呼叫将拉起系统拨号，呼叫记录会写入事件时间线。
+        </Txt>
+        <View style={{ height: spacing.sm }} />
+        {targets.length === 0 ? (
+          <Txt variant="caption" style={{ color: palette.muted }}>暂无可呼叫的联系人（对方未登记电话）</Txt>
+        ) : (
+          targets.map((t) => (
+            <Row key={t.role + t.phone} style={{ marginBottom: spacing.sm }}>
+              <View style={{ flex: 1 }}>
+                <Txt variant="bold">{t.name}</Txt>
+                <Txt variant="caption" style={{ color: palette.muted, marginTop: 2 }}>
+                  {t.label} · {t.phone}
+                </Txt>
+              </View>
+              <Button title="呼叫" variant="primary" loading={busy} onPress={() => callTarget(t)} />
+            </Row>
+          ))
+        )}
+        {data.calls.length > 0 && (
+          <View style={{ marginTop: spacing.xs }}>
+            <Divider />
+            <Txt variant="caption" style={{ color: palette.muted, marginTop: spacing.xs }}>
+              最近通话
+            </Txt>
+            {data.calls.slice(0, 3).map((c) => (
+              <Txt key={c.id} variant="caption" style={{ color: palette.muted, marginTop: 2 }}>
+                {c.callerName} → {c.calleeName} · {relativeTime(c.at)}
+              </Txt>
+            ))}
+          </View>
+        )}
+      </Card>
 
       {!ended && (canCancel || (isAdmin && (canArrive || canClose))) && (
         <Card>
