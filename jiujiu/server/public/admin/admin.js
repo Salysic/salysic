@@ -1420,6 +1420,20 @@
           '<button class="primary" data-act="legal-publish">发布新版本</button>' +
         '</div></div>' +
       '</div>' +
+      '<div class="card" style="margin-top:14px"><div class="card-head"><h2>云通信 · 号码隐私保护</h2><span>' + (s.telephony && s.telephony.configured ? '已配置' : '未配置（系统直拨）') + '</span></div><div class="card-body">' +
+        '<div class="form-grid">' +
+          field('服务商', '<select id="telProvider"><option value="system"' + (!s.telephony || s.telephony.provider !== 'aliyun' ? ' selected' : '') + '>系统直拨</option><option value="aliyun"' + (s.telephony && s.telephony.provider === 'aliyun' ? ' selected' : '') + '>阿里云隐私号（AXB）</option></select>') +
+          field('号码池 PoolKey', '<input id="telPool" value="' + esc(s.telephony ? s.telephony.poolKey || '' : '') + '" placeholder="阿里云号码隐私保护号码池 Key" />') +
+          field('AccessKey ID', '<input id="telAk" placeholder="' + esc(s.telephony && s.telephony.accessKeyId ? '已保存 ' + s.telephony.accessKeyId : 'LTAI...') + '" />') +
+          field('AccessKey Secret', '<input id="telSk" type="password" placeholder="' + (s.telephony && s.telephony.accessKeyId ? '已保存，留空则不修改' : '请输入 AccessKey Secret') + '" />') +
+          field('地域 RegionId', '<input id="telRegion" value="' + esc(s.telephony ? s.telephony.regionId || 'cn-hangzhou' : 'cn-hangzhou') + '" />') +
+          field('隐私号有效期（分钟）', '<input id="telExpire" type="number" min="5" max="1440" value="' + esc(s.telephony ? s.telephony.expireMinutes || 30 : 30) + '" />') +
+          field('通话录音', '<select id="telRecord"><option value="0"' + (!s.telephony || !s.telephony.recording ? ' selected' : '') + '>关闭</option><option value="1"' + (s.telephony && s.telephony.recording ? ' selected' : '') + '>开启（号码池需支持）</option></select>') +
+          field('回调密钥', '<input id="telToken" value="' + esc(s.telephony ? s.telephony.callbackToken || '' : '') + '" placeholder="自定义随机字符串" />') +
+        '</div>' +
+        '<div class="note" style="margin-top:10px">未配置时保持系统直拨。配置后平台自动申请隐私号 X，求救者与救援人员拨打 X 接通，双方真实号码不暴露；呼叫失败会自动回退直拨。回调地址：<code>/api/v1/webhooks/telephony/aliyun?token=你的回调密钥</code>，用于接收通话状态与录音地址。</div>' +
+        '<div style="margin-top:12px"><button class="primary" data-act="telephony-save">保存云通信设置</button></div>' +
+      '</div></div>' +
       '<div class="card"><div class="card-head"><h2>数据维护</h2><span>危险操作</span></div><div class="card-body">' +
         '<div class="note">清理只删除业务流水，保留用户、组织、车辆、AED 与任务主数据。清理后不可恢复，请确认已完成备份。</div>' +
         '<div class="checks" style="margin:12px 0">' +
@@ -1472,7 +1486,8 @@
     'incident-call': async (el) => {
       try {
         const c = await api('/incidents/' + encodeURIComponent(el.dataset.id) + '/call', { method: 'POST', body: { purpose: '管理员联系求救者' } });
-        toast('正在呼叫 ' + c.name + ' ' + c.phone);
+        if (c.mode === 'privacy') toast('隐私号 ' + c.virtualNumber + '，正在拨号（双方号码不显示）');
+        else toast(c.warning || ('正在呼叫 ' + c.name + ' ' + c.phone));
         window.location.href = c.telUrl;
         setTimeout(() => incidentDetail(el.dataset.id), 1200);
       } catch (e) { toast(e.message); }
@@ -1698,6 +1713,25 @@
           }
         });
         toast('设置已保存');
+      } catch (e) { toast(e.message); }
+    },
+    'telephony-save': async () => {
+      const t = {
+        provider: $('#telProvider').value,
+        poolKey: $('#telPool').value.trim(),
+        regionId: $('#telRegion').value.trim(),
+        expireMinutes: Number($('#telExpire').value) || 30,
+        recording: $('#telRecord').value === '1',
+        callbackToken: $('#telToken').value.trim()
+      };
+      const ak = $('#telAk').value.trim();
+      const sk = $('#telSk').value.trim();
+      if (ak) t.accessKeyId = ak;
+      if (sk) t.accessKeySecret = sk;
+      try {
+        await api('/admin/settings', { method: 'PUT', body: { telephony: t } });
+        toast(t.provider === 'aliyun' ? '云通信设置已保存' : '已切换为系统直拨');
+        renderSettings();
       } catch (e) { toast(e.message); }
     },
     'legal-publish': async () => {

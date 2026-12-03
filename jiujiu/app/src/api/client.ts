@@ -52,7 +52,7 @@ export interface Incident {
   declines: { userId: string; name: string; reason: string | null; at: string }[];
   responder: { id: string; name: string } | null;
   responderAt: string | null;
-  calls: { id: string; callerName: string; calleeName: string; purpose: string; status: string; at: string }[];
+  calls: { id: string; callerName: string; calleeName: string; purpose: string; status: string; mode: string; virtualNumber: string | null; at: string }[];
 }
 export interface NearbyIncident {
   id: string; publicNo: string; placeId: string; place: string; status: string;
@@ -137,7 +137,10 @@ export const api = {
   incidentsNearby: () => apiFetch<{ items: NearbyIncident[]; duty: boolean }>('/incidents/nearby'),
   incidentDecline: (id: string, reason?: string) => apiFetch<{ declined: boolean; already: boolean }>(`/incidents/${id}/decline`, { method: 'POST', body: { reason } }),
   callTargets: (id: string) => apiFetch<{ items: CallTarget[] }>(`/incidents/${id}/call-targets`),
-  incidentCall: (id: string, toUserId?: string, purpose?: string) => apiFetch<{ id: string; name: string; phone: string; telUrl: string }>(`/incidents/${id}/call`, { method: 'POST', body: { toUserId, purpose } }),
+  incidentCall: (id: string, toUserId?: string, purpose?: string) => apiFetch<{
+    id: string; name: string; phone: string; telUrl: string; mode: string; provider: string;
+    virtualNumber: string | null; expiresAt: string | null; recording: boolean; notice?: string; warning?: string | null;
+  }>(`/incidents/${id}/call`, { method: 'POST', body: { toUserId, purpose } }),
   places: () => apiFetch<{ items: PlaceOption[] }>('/places'),
 
   /* ---------------- 车辆 ---------------- */

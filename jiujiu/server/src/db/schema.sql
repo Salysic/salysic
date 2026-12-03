@@ -116,6 +116,13 @@ CREATE TABLE IF NOT EXISTS call_sessions (
   callee_phone TEXT,
   purpose TEXT,
   status TEXT NOT NULL DEFAULT 'dialed',
+  provider TEXT DEFAULT 'system',
+  provider_ref TEXT,
+  virtual_number TEXT,
+  mode TEXT DEFAULT 'system',
+  recording INTEGER DEFAULT 0,
+  expires_at TEXT,
+  recording_url TEXT,
   created_at TEXT NOT NULL,
   ended_at TEXT
 );

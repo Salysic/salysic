@@ -14,6 +14,7 @@ const syncRoutes = require('./routes/sync');
 const notificationRoutes = require('./routes/notifications');
 const learningRoutes = require('./routes/learning');
 const rescuerRoutes = require('./routes/rescuer');
+const telephonyRoutes = require('./routes/telephony');
 const alerts = require('./alerts');
 const adminRoutes = require('./routes/admin');
 
@@ -44,6 +45,7 @@ async function createApp() {
   api.use(notificationRoutes);
   api.use(learningRoutes);
   api.use(rescuerRoutes);
+  api.use(telephonyRoutes);
   api.use('/admin', adminRoutes);
   api.get('/events', authRequired, events.route);
   app.use('/api/v1', api);

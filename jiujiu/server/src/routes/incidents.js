@@ -6,6 +6,7 @@ const events = require('../events');
 const notify = require('../notify');
 const alerts = require('../alerts');
 const security = require('../security');
+const telephony = require('../telephony');
 
 const router = express.Router();
 
@@ -61,7 +62,8 @@ function incidentView(row) {
     responderAt: row.responder_at || null,
     calls: calls.map((c) => ({
       id: c.id, callerName: c.caller_name || '', calleeName: c.callee_name || '',
-      purpose: c.purpose || '', status: c.status, at: c.created_at
+      purpose: c.purpose || '', status: c.status, mode: c.mode || 'system',
+      virtualNumber: c.virtual_number || null, at: c.created_at
     }))
   };
 }
@@ -283,11 +285,11 @@ router.get('/incidents/:id/call-targets', authRequired, (req, res) => {
       push('responder', '首位响应人', r);
     }
   }
-  res.json({ ok: true, data: { items } });
+  res.json({ ok: true, data: { items, telephony: telephony.status() } });
 });
 
 /* 一键通话：记录呼叫并发起通知，客户端随后拉起系统拨号。 */
-router.post('/incidents/:id/call', authRequired, (req, res) => {
+router.post('/incidents/:id/call', authRequired, async (req, res) => {
   const row = db.get().prepare('SELECT * FROM incidents WHERE id = ?').get(req.params.id);
   if (!row) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: '事件不存在' });
   const role = incidentAccess(req.user, row);
@@ -309,11 +311,16 @@ router.post('/incidents/:id/call', authRequired, (req, res) => {
   const cleanPhone = String(phone || '').replace(/[^\d+]/g, '');
   if (!cleanPhone) return res.status(400).json({ ok: false, code: 'NO_PHONE', message: '对方未登记联系电话' });
   const purpose = String(b.purpose || (role === 'reporter' ? '呼救者联系救援' : '救援人员联系求救者')).slice(0, 60);
+  // 云通信优先：配置隐私号后返回虚拟号，双方真实号码不暴露；失败自动回退直拨
+  const placed = await telephony.placeCall({ callerPhone: String(req.user.phone || '').replace(/[^\d+]/g, ''), calleePhone: cleanPhone });
   const callId = id('call');
-  db.get().prepare(`INSERT INTO call_sessions (id,incident_id,caller_id,callee_id,callee_name,callee_phone,purpose,status,created_at)
-    VALUES (?,?,?,?,?,?,?,?,?)`)
-    .run(callId, row.id, req.user.id, calleeId, name, cleanPhone, purpose, 'dialed', now());
-  addEvent(row.id, 'call', req.user.id, { from: req.user.name, to: name, phone: cleanPhone, purpose });
+  db.get().prepare(`INSERT INTO call_sessions
+    (id,incident_id,caller_id,callee_id,callee_name,callee_phone,purpose,status,provider,provider_ref,virtual_number,mode,recording,expires_at,created_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .run(callId, row.id, req.user.id, calleeId, name, cleanPhone, purpose, placed.fallback ? 'fallback' : 'dialed',
+      placed.provider, placed.providerRef || null, placed.virtualNumber || null, placed.mode, placed.recording ? 1 : 0,
+      placed.expiresAt || null, now());
+  addEvent(row.id, 'call', req.user.id, { from: req.user.name, to: name, phone: placed.phone, purpose, mode: placed.mode });
   if (calleeId && calleeId !== req.user.id) {
     notify.notifyUsers([calleeId], {
       type: 'incident.call', level: 'critical', title: '来电提醒',
@@ -323,7 +330,15 @@ router.post('/incidents/:id/call', authRequired, (req, res) => {
   }
   events.publish('incident.call', row.place_id, { incidentId: row.id, caller: req.user.name, callee: name });
   audit(req.user.id, 'incident.call', 'incident', row.id, row.place_id, { calleeId, purpose });
-  res.status(201).json({ ok: true, data: { id: callId, name, phone: cleanPhone, telUrl: 'tel:' + cleanPhone } });
+  res.status(201).json({
+    ok: true,
+    data: {
+      id: callId, name, phone: placed.phone, telUrl: placed.telUrl,
+      mode: placed.mode, provider: placed.provider, virtualNumber: placed.virtualNumber || null,
+      expiresAt: placed.expiresAt || null, recording: !!placed.recording,
+      notice: placed.notice, warning: placed.warning || null
+    }
+  });
 });
 
 router.post('/incidents/:id/cancel', authRequired, (req, res) => {

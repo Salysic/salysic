@@ -11,6 +11,7 @@ const resources = require('./admin_resources');
 const incidentAdmin = require('./admin_incidents');
 const learningAdmin = require('./admin_learning');
 const rescuerAdmin = require('./admin_rescuer');
+const telephony = require('../telephony');
 
 const router = express.Router();
 
@@ -183,7 +184,8 @@ router.get('/settings', authRequired, security.requirePermission('setting.manage
       amapKey: getSetting('amap.key', process.env.AMAP_JS_KEY || ''),
       amapSecurityCode: getSetting('amap.securityCode', process.env.AMAP_SECURITY_CODE || ''),
       pushEnabled: getSetting('notify.pushEnabled', true),
-      organizationName: getSetting('org.name', '救在身边 · 急救调度平台')
+      organizationName: getSetting('org.name', '救在身边 · 急救调度平台'),
+      telephony: telephony.status()
     }
   });
 });
@@ -191,6 +193,19 @@ router.get('/settings', authRequired, security.requirePermission('setting.manage
 router.put('/settings', authRequired, security.requirePermission('setting.manage'), (req, res) => {
   const b = req.body || {};
   const allowed = { 'amap.key': b.amapKey, 'amap.securityCode': b.amapSecurityCode, 'notify.pushEnabled': b.pushEnabled, 'org.name': b.organizationName };
+  if (b.telephony && typeof b.telephony === 'object') {
+    const t = b.telephony;
+    if (t.provider !== undefined) allowed['telephony.provider'] = t.provider === 'aliyun' ? 'aliyun' : 'system';
+    ['accessKeyId', 'poolKey', 'regionId', 'callbackToken'].forEach((k) => {
+      if (t[k] !== undefined) allowed['telephony.' + k] = String(t[k] || '').trim();
+    });
+    if (t.accessKeySecret !== undefined) {
+      const secret = String(t.accessKeySecret || '').trim();
+      if (secret && !secret.startsWith('******')) allowed['telephony.accessKeySecret'] = secret;
+    }
+    if (t.expireMinutes !== undefined) allowed['telephony.expireMinutes'] = Math.min(1440, Math.max(5, Number(t.expireMinutes) || 30));
+    if (t.recording !== undefined) allowed['telephony.recording'] = !!t.recording;
+  }
   const upsert = db.get().prepare(`INSERT INTO settings (key,value_json,updated_by,updated_at) VALUES (?,?,?,?)
     ON CONFLICT (key) DO UPDATE SET value_json=excluded.value_json, updated_by=excluded.updated_by, updated_at=excluded.updated_at`);
   Object.keys(allowed).forEach((key) => {

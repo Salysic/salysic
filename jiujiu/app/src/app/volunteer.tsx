@@ -105,7 +105,16 @@ export default function VolunteerCenter() {
   const callReporter = async (id: string) => {
     try {
       const c = await api.incidentCall(id);
-      await Linking.openURL(c.telUrl);
+      if (c.mode === 'privacy') {
+        Alert.alert(
+          '隐私号呼叫',
+          `已分配隐私号 ${c.virtualNumber}，拨打后接通求救者，双方真实号码不显示。${c.recording ? '本次通话将录音。' : ''}`,
+          [{ text: '取消', style: 'cancel' }, { text: '立即拨打', onPress: () => Linking.openURL(c.telUrl) }]
+        );
+      } else {
+        if (c.warning) Alert.alert('已回退直接拨号', c.warning);
+        await Linking.openURL(c.telUrl);
+      }
     } catch (e) {
       Alert.alert('提示', errHint(e));
     }

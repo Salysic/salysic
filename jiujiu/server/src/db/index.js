@@ -108,7 +108,11 @@ async function init() {
 function migrate(d) {
   const columns = [
     ['volunteers', 'lat', 'REAL'], ['volunteers', 'lng', 'REAL'], ['volunteers', 'location_at', 'TEXT'],
-    ['incidents', 'responder_id', 'TEXT'], ['incidents', 'responder_at', 'TEXT']
+    ['incidents', 'responder_id', 'TEXT'], ['incidents', 'responder_at', 'TEXT'],
+    ['call_sessions', 'provider', 'TEXT'], ['call_sessions', 'provider_ref', 'TEXT'],
+    ['call_sessions', 'virtual_number', 'TEXT'], ['call_sessions', 'mode', 'TEXT'],
+    ['call_sessions', 'recording', 'INTEGER'], ['call_sessions', 'expires_at', 'TEXT'],
+    ['call_sessions', 'recording_url', 'TEXT']
   ];
   columns.forEach(([table, name, type]) => {
     try { d.exec('ALTER TABLE ' + table + ' ADD COLUMN ' + name + ' ' + type); } catch (e) { /* 已存在 */ }
