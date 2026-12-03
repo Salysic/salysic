@@ -6,7 +6,7 @@ export type IconName =
   | 'shield' | 'heart' | 'phone' | 'spark' | 'clipboard' | 'pulse'
   | 'contacts' | 'health' | 'training' | 'quiz' | 'assistant' | 'logout';
 
-export function Icon({ name, size = 22, color = '#0C1F1B', strokeWidth = 1.8 }: {
+export function Icon({ name, size = 22, color = '#141821', strokeWidth = 1.8 }: {
   name: IconName; size?: number; color?: string; strokeWidth?: number;
 }) {
   const p = { stroke: color, strokeWidth, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -120,9 +120,9 @@ export function Icon({ name, size = 22, color = '#0C1F1B', strokeWidth = 1.8 }: 
 export function BrandMark({ size = 44 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 48 48">
-      <Rect x="1" y="1" width="46" height="46" rx="14" fill="#0B221E" />
-      <Path d="M8 25h7l3.5-8 5.5 16 3.5-8H40" stroke="#F5F2EA" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      <Circle cx="38.5" cy="25" r="3" fill="#E4572E" />
+      <Rect x="1" y="1" width="46" height="46" rx="14" fill="#F04438" />
+      <Path d="M8 25h7l3.5-8 5.5 16 3.5-8H40" stroke="#FFFFFF" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <Circle cx="38.5" cy="25" r="3" fill="#FFD6D2" />
     </Svg>
   );
 }

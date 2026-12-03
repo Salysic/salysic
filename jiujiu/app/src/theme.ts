@@ -1,26 +1,28 @@
 // 救在身边 · 视觉主题
-// 设计方向：温暖的纸感底色 + 深松柏绿主色 + 信号珊瑚红点缀。
-// 传达“冷静、可信、随时可用”的急救气质，避免通用蓝色 SaaS 观感。
+// 设计方向：急救红 + 纯白卡片 + 浅灰底，强调“关键时刻一眼可辨”的紧急感与可信度。
 export const palette = {
-  primary: '#0F4C45',
-  primaryDeep: '#082C28',
-  primarySoft: '#E3EEE9',
-  danger: '#D8452F',
-  dangerSoft: '#FBEAE5',
-  success: '#1E7A55',
-  successSoft: '#E5F2EB',
-  warning: '#A9701B',
-  warningSoft: '#FBF1DF',
-  accent: '#E4572E',
-  ink: '#0C1F1B',
-  text: '#1E332E',
-  muted: '#6E7F7A',
-  border: '#E4DFD3',
-  bg: '#F5F2EA',
+  primary: '#F04438',
+  primaryDeep: '#C8231C',
+  primarySoft: '#FEE9E7',
+  danger: '#E0241D',
+  dangerSoft: '#FDE8E6',
+  success: '#12B76A',
+  successSoft: '#E7F8EF',
+  warning: '#F79009',
+  warningSoft: '#FEF3E2',
+  accent: '#F04438',
+  ink: '#141821',
+  text: '#1F2430',
+  muted: '#7C8494',
+  border: '#EDEFF3',
+  bg: '#F3F4F7',
   card: '#FFFFFF',
-  night: '#0B221E',
-  nightSoft: '#163B34',
-  line: '#EFEAE0'
+  night: '#0B0E14',
+  nightSoft: '#1A1F29',
+  line: '#EDEFF3',
+  teal: '#0BA5A4',
+  blue: '#3B82F6',
+  violet: '#7C5CFC'
 };
 
 export const spacing = {
@@ -35,8 +37,8 @@ export const spacing = {
 export const radius = {
   sm: 10,
   md: 14,
-  lg: 22,
-  xl: 28,
+  lg: 18,
+  xl: 24,
   pill: 999
 };
 
@@ -50,8 +52,19 @@ export const font = {
 };
 
 export const shadow = {
-  card: { shadowColor: '#2A2418', shadowOpacity: 0.06, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 2 },
-  float: { shadowColor: '#0B221E', shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 10 }
+  card: { shadowColor: '#141821', shadowOpacity: 0.05, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  float: { shadowColor: '#141821', shadowOpacity: 0.16, shadowRadius: 26, shadowOffset: { width: 0, height: 12 }, elevation: 10 },
+  sos: { shadowColor: '#E0241D', shadowOpacity: 0.45, shadowRadius: 26, shadowOffset: { width: 0, height: 14 }, elevation: 12 }
+};
+
+// 功能图标底色，用于白色卡片内的彩色图标块
+export const tints = {
+  red: { bg: '#FEE9E7', fg: '#F04438' },
+  green: { bg: '#E7F8EF', fg: '#12B76A' },
+  blue: { bg: '#E9F0FE', fg: '#3B82F6' },
+  amber: { bg: '#FEF3E2', fg: '#F79009' },
+  teal: { bg: '#E3F6F5', fg: '#0BA5A4' },
+  violet: { bg: '#EFEAFF', fg: '#7C5CFC' }
 };
 
 // 关怀模式：放大字号、增强对比度

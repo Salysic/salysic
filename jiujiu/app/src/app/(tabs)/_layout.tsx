@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 import { TabBar } from '../../components/TabBar';
+import { palette } from '../../theme';
 
 export default function TabsLayout() {
   return (
@@ -8,7 +9,7 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: { display: 'none' },
-        sceneStyle: { backgroundColor: '#F5F2EA' }
+        sceneStyle: { backgroundColor: palette.bg }
       }}
     >
       <Tabs.Screen name="index" options={{ title: '首页' }} />

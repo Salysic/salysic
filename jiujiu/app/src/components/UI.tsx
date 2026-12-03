@@ -13,7 +13,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { palette, radius, spacing, font, shadow } from '../theme';
-import { BrandMark } from './Icons';
 
 type Care = { care?: boolean };
 
@@ -125,7 +124,7 @@ export function Badge({ label, tone = 'default', care = false }: { label: string
     success: { bg: palette.successSoft, fg: palette.success },
     warning: { bg: palette.warningSoft, fg: palette.warning },
     danger: { bg: palette.dangerSoft, fg: palette.danger },
-    muted: { bg: '#F0EDE4', fg: palette.muted }
+    muted: { bg: '#F2F4F7', fg: palette.muted }
   };
   const c = map[tone];
   return (
@@ -148,7 +147,7 @@ export function EmptyState({ title, hint }: { title: string; hint?: string }) {
   return (
     <View style={{ alignItems: 'center', paddingVertical: spacing.xxl * 1.2 }}>
       <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: palette.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-        <BrandMark size={34} />
+        <Text style={{ fontSize: 26 }}>🩺</Text>
       </View>
       <Text style={{ marginTop: spacing.md, fontSize: font.heading, fontWeight: '700', color: palette.text }}>{title}</Text>
       {!!hint && <Text style={{ marginTop: spacing.xs, color: palette.muted, textAlign: 'center', paddingHorizontal: spacing.xl, lineHeight: 20 }}>{hint}</Text>}
@@ -173,7 +172,7 @@ export function Field({ label, value, onChangeText, placeholder, secure, multili
         secureTextEntry={secure}
         multiline={multiline}
         keyboardType={keyboardType}
-        placeholderTextColor="#A9B4AF"
+        placeholderTextColor="#A8AEBA"
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         style={[styles.input, focused && { borderColor: palette.primary, backgroundColor: '#FFFFFF' }]}
@@ -212,8 +211,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     padding: spacing.lg,
     marginBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: palette.line,
     ...shadow.card
   },
   btn: { borderRadius: radius.pill, paddingHorizontal: spacing.lg, minHeight: 48, justifyContent: 'center' },
@@ -223,7 +220,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: 13,
-    backgroundColor: '#FBFAF5',
+    backgroundColor: '#F7F8FA',
     fontSize: font.body,
     color: palette.ink
   }

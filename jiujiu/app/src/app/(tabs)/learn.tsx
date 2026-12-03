@@ -5,12 +5,12 @@ import { useAuth } from '../../auth/AuthContext';
 import { api, Course } from '../../api/client';
 import { Screen, Card, Row, Txt, Badge, Spinner, EmptyState } from '../../components/UI';
 import { Icon, IconName } from '../../components/Icons';
-import { palette, spacing } from '../../theme';
+import { palette, spacing, tints } from '../../theme';
 
-const SERVICES: { title: string; desc: string; icon: IconName; route: string }[] = [
-  { title: '培训报名', desc: '线下急救培训期次与报名记录', icon: 'training', route: '/training' },
-  { title: '急救知识考核', desc: '随机抽题自测，检验掌握情况', icon: 'quiz', route: '/quiz' },
-  { title: '急救助手', desc: '12 类常见急症的现场处置指引', icon: 'assistant', route: '/assistant' }
+const SERVICES: { title: string; desc: string; icon: IconName; route: string; tint: keyof typeof tints }[] = [
+  { title: '培训报名', desc: '线下急救培训期次与报名记录', icon: 'training', route: '/training', tint: 'amber' },
+  { title: '急救知识考核', desc: '随机抽题自测，检验掌握情况', icon: 'quiz', route: '/quiz', tint: 'violet' },
+  { title: '急救助手', desc: '12 类常见急症的现场处置指引', icon: 'assistant', route: '/assistant', tint: 'teal' }
 ];
 
 export default function Learn() {
@@ -51,8 +51,8 @@ export default function Learn() {
           >
             <Row>
               <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-                <View style={{ width: 38, height: 38, borderRadius: 13, backgroundColor: palette.primarySoft, alignItems: 'center', justifyContent: 'center', marginRight: spacing.md }}>
-                  <Icon name={s.icon} size={19} color={palette.primary} />
+                <View style={{ width: 38, height: 38, borderRadius: 13, backgroundColor: tints[s.tint].bg, alignItems: 'center', justifyContent: 'center', marginRight: spacing.md }}>
+                  <Icon name={s.icon} size={19} color={tints[s.tint].fg} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Txt variant="bold">{s.title}</Txt>

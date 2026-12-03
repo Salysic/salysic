@@ -60,13 +60,13 @@ export default function Profile() {
         <Row>
           <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
             <View style={styles.avatar}>
-              <Txt style={{ color: palette.night, fontSize: 22, fontWeight: '800' }}>{initial}</Txt>
+              <Txt style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '800' }}>{initial}</Txt>
             </View>
             <View style={{ marginLeft: spacing.md, flex: 1 }}>
-              <Txt style={{ color: '#F5F2EA', fontSize: 21, fontWeight: '800', letterSpacing: -0.3 }} numberOfLines={1}>
+              <Txt style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '800', letterSpacing: -0.3 }} numberOfLines={1}>
                 {user?.name || '用户'}
               </Txt>
-              <Txt style={{ color: '#9FB6AF', fontSize: 12, marginTop: 3 }}>
+              <Txt style={{ color: '#9AA0AC', fontSize: 12, marginTop: 3 }}>
                 {user?.phone || user?.email || '未绑定联系方式'}
               </Txt>
             </View>
@@ -76,13 +76,13 @@ export default function Profile() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.lg }}>
           {user?.roles.map((r) => (
             <View key={r.role} style={styles.roleChip}>
-              <Txt style={{ color: '#CFE3DC', fontSize: 11, fontWeight: '600' }}>{ROLE_LABEL[r.role] || r.role}</Txt>
+              <Txt style={{ color: '#FFD9D5', fontSize: 11, fontWeight: '600' }}>{ROLE_LABEL[r.role] || r.role}</Txt>
             </View>
           ))}
         </View>
         <View style={styles.headerFoot}>
           <BrandMark size={22} />
-          <Txt style={{ color: '#8FB0A7', fontSize: 11, marginLeft: 8 }}>你的急救身份与记录均在此账户下</Txt>
+          <Txt style={{ color: '#8B919D', fontSize: 11, marginLeft: 8 }}>你的急救身份与记录均在此账户下</Txt>
         </View>
       </View>
 
@@ -97,7 +97,7 @@ export default function Profile() {
               <Txt variant="caption" style={{ color: palette.muted, marginTop: 2 }}>放大字号与按钮，方便长辈使用</Txt>
             </View>
           </View>
-          <Switch value={care} onValueChange={setCare} trackColor={{ false: '#E4DFD3', true: palette.primary }} thumbColor="#FFFFFF" />
+          <Switch value={care} onValueChange={setCare} trackColor={{ false: '#E3E5EA', true: palette.primary }} thumbColor="#FFFFFF" />
         </Row>
       </Card>
 
@@ -148,7 +148,7 @@ const styles = {
     borderRadius: 28,
     padding: spacing.xl,
     marginBottom: spacing.md,
-    shadowColor: '#0B221E',
+    shadowColor: '#141821',
     shadowOpacity: 0.2,
     shadowRadius: 22,
     shadowOffset: { width: 0, height: 10 },
@@ -156,7 +156,7 @@ const styles = {
   },
   avatar: {
     width: 54, height: 54, borderRadius: 27,
-    backgroundColor: '#F5F2EA',
+    backgroundColor: palette.primary,
     alignItems: 'center' as const, justifyContent: 'center' as const
   },
   roleChip: {
@@ -182,8 +182,8 @@ const styles = {
     paddingVertical: 14,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#EFD3CC',
-    backgroundColor: '#FDF6F3',
+    borderColor: palette.dangerSoft,
+    backgroundColor: '#FFF5F4',
     marginTop: spacing.sm
   }
 };

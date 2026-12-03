@@ -1,30 +1,33 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Pressable, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { View, Pressable, StyleSheet, Alert, ActivityIndicator, Linking } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { useAuth } from '../../auth/AuthContext';
 import { api, showApiError, Incident, HomeSummary, Announcement } from '../../api/client';
-import { Screen, Card, Row, Txt, Button, Badge, Spinner, EmptyState } from '../../components/UI';
-import { Icon, BrandMark } from '../../components/Icons';
-import { palette, spacing, shadow } from '../../theme';
+import { Screen, Card, Row, Txt, Badge, Spinner, EmptyState } from '../../components/UI';
+import { Icon, IconName } from '../../components/Icons';
+import { palette, spacing, shadow, tints } from '../../theme';
 import { statusLabel, relativeTime } from '../../format';
 
 function rid() {
   return 'sos_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 
-const QUICK: { label: string; icon: 'contacts' | 'health' | 'training' | 'quiz' | 'assistant' | 'shield'; route: string }[] = [
-  { label: '志愿者', icon: 'shield', route: '/volunteer' },
-  { label: '健康档案', icon: 'health', route: '/health' },
-  { label: '紧急联系人', icon: 'contacts', route: '/contacts' },
-  { label: '培训报名', icon: 'training', route: '/training' },
-  { label: '急救考核', icon: 'quiz', route: '/quiz' },
-  { label: '急救助手', icon: 'assistant', route: '/assistant' }
+const QUICK: { label: string; icon: IconName; route: string; tint: keyof typeof tints }[] = [
+  { label: '志愿者', icon: 'shield', route: '/volunteer', tint: 'red' },
+  { label: '健康档案', icon: 'health', route: '/health', tint: 'green' },
+  { label: '紧急联系人', icon: 'contacts', route: '/contacts', tint: 'blue' },
+  { label: '培训报名', icon: 'training', route: '/training', tint: 'amber' },
+  { label: '急救考核', icon: 'quiz', route: '/quiz', tint: 'violet' },
+  { label: '急救助手', icon: 'assistant', route: '/assistant', tint: 'teal' }
 ];
 
 export default function Home() {
   const { user, care } = useAuth();
+  const insets = useSafeAreaInsets();
   const [pressing, setPressing] = useState(false);
   const [countdown, setCountdown] = useState(0);
   const [sending, setSending] = useState(false);
@@ -138,210 +141,194 @@ export default function Home() {
   };
 
   const ann = announcements.length ? announcements[annIndex % announcements.length] : null;
-  const sosLabel = sending ? '正在定位并呼救…' : pressing ? `保持按住 ${countdown.toFixed(1)}s` : '长按 2 秒即可呼救';
+  const sosLabel = sending ? '正在定位并呼救…' : pressing ? `保持按住 ${countdown.toFixed(1)}s` : '长按 2 秒，自动定位并通知附近救护员';
 
   return (
-    <Screen care={care} style={{ paddingBottom: 110 }}>
-      <Row style={{ marginBottom: spacing.lg }}>
-        <View>
-          <Txt variant="label" style={{ color: palette.accent }}>NEIGHBORHOOD RESCUE</Txt>
-          <Txt variant="display" style={{ marginTop: 2 }}>救在身边</Txt>
-          <Txt variant="caption" style={{ color: palette.muted, marginTop: 4 }}>
-            {user?.name ? `你好，${user.name}` : '邻里急救互助网络'}
-          </Txt>
-        </View>
-        <Pressable
-          onPress={() => router.push('/notifications')}
-          style={{
-            width: 46, height: 46, borderRadius: 23, backgroundColor: palette.card,
-            borderWidth: 1, borderColor: palette.border, alignItems: 'center', justifyContent: 'center'
-          }}
-          accessibilityLabel="通知中心"
-        >
-          <Icon name="bell" size={21} color={palette.ink} />
-          {unread > 0 && (
-            <View style={{ position: 'absolute', top: 6, right: 6, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: palette.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 }}>
-              <Txt style={{ color: '#fff', fontSize: 9, fontWeight: '800' }}>{unread > 99 ? '99+' : unread}</Txt>
-            </View>
-          )}
-        </Pressable>
-      </Row>
+    <Screen care={care} style={{ paddingBottom: 24, paddingTop: 0, paddingHorizontal: 0 }}>
+      <View style={[styles.hero, { paddingTop: insets.top }]}>
+        <View style={styles.glowA} />
+        <View style={styles.glowB} />
 
-      {care && (
-        <Card style={{ backgroundColor: palette.warningSoft, borderColor: '#EEDDBB' }}>
-          <Row>
-            <Txt variant="bold" style={{ color: palette.warning }}>关怀模式已开启</Txt>
-            <Badge label="字号已放大" tone="warning" />
-          </Row>
-        </Card>
-      )}
-
-      <View style={styles.hero}>
-        <Row>
+        <Row style={{ paddingHorizontal: spacing.xl, paddingTop: spacing.lg }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: '#5BD6A8', marginRight: 7 }} />
-            <Txt style={{ color: '#CFE3DC', fontSize: 12, fontWeight: '600', letterSpacing: 0.4 }}>急救网络在线</Txt>
+            <Icon name="pulse" size={22} color={palette.primary} strokeWidth={2.2} />
+            <Txt style={{ color: palette.primary, fontSize: 10, fontWeight: '800', letterSpacing: 2.4, marginLeft: 7 }}>LIFE NEAR</Txt>
           </View>
-          {!!summary && (
-            <Txt style={{ color: '#8FB0A7', fontSize: 11 }}>{summary.volunteerOnline} 位救护员值守</Txt>
-          )}
+          <Pressable
+            onPress={() => router.push('/notifications')}
+            style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' }}
+            accessibilityLabel="通知中心"
+          >
+            <Icon name="bell" size={18} color="#FFFFFF" />
+            {unread > 0 && (
+              <View style={{ position: 'absolute', top: 5, right: 5, minWidth: 15, height: 15, borderRadius: 8, backgroundColor: palette.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 }}>
+                <Txt style={{ color: '#fff', fontSize: 9, fontWeight: '800' }}>{unread > 99 ? '99+' : unread}</Txt>
+              </View>
+            )}
+          </Pressable>
         </Row>
 
+        <View style={{ paddingHorizontal: spacing.xl, marginTop: spacing.md }}>
+          <Txt style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '800', letterSpacing: -0.5 }}>救在身边</Txt>
+          <Txt style={{ color: '#9AA0AC', fontSize: 12, marginTop: 4 }}>
+            {user?.name ? `你好，${user.name} · ` : ''}让每一次呼救，都有人回应
+          </Txt>
+        </View>
+
         <View style={{ alignItems: 'center', marginTop: spacing.lg }}>
-          <View style={styles.ringOuter}>
+          <View style={styles.ring}>
             <View style={styles.ringInner}>
-              <Pressable
-                onPressIn={pressIn}
-                onPressOut={pressOut}
-                disabled={sending}
-                style={({ pressed }) => [
-                  styles.sos,
-                  {
-                    backgroundColor: pressing ? '#B3301F' : palette.accent,
-                    transform: [{ scale: pressed ? 0.97 : 1 }]
-                  }
-                ]}
-              >
-                {sending ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <>
-                    <Txt style={{ color: '#fff', fontSize: care ? 44 : 36, fontWeight: '800', letterSpacing: 2 }}>SOS</Txt>
-                    <Txt style={{ color: 'rgba(255,255,255,0.82)', fontSize: 11, fontWeight: '600', marginTop: 2 }}>长按呼救</Txt>
-                  </>
-                )}
+              <Pressable onPressIn={pressIn} onPressOut={pressOut} disabled={sending} style={({ pressed }) => [{ borderRadius: 82, transform: [{ scale: pressed ? 0.97 : 1 }] }, shadow.sos]}>
+                <LinearGradient colors={pressing ? ['#E0241D', '#B31A14'] : ['#FF6A5C', '#E0241D']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={styles.sos}>
+                  {sending ? (
+                    <ActivityIndicator color="#fff" />
+                  ) : (
+                    <>
+                      <Txt style={{ color: '#FFFFFF', fontSize: care ? 36 : 30, fontWeight: '800', letterSpacing: 1 }}>急救</Txt>
+                      <Txt style={{ color: 'rgba(255,255,255,0.9)', fontSize: 11, fontWeight: '600', marginTop: 2 }}>长按 2 秒</Txt>
+                    </>
+                  )}
+                </LinearGradient>
               </Pressable>
             </View>
           </View>
-          <Txt style={{ color: pressing ? '#FFC9B9' : '#A9BDB7', fontSize: 12, marginTop: spacing.lg, textAlign: 'center', paddingHorizontal: spacing.lg }}>
-            {sosLabel}
-          </Txt>
-          <View style={{ flexDirection: 'row', marginTop: spacing.md }}>
-            {['自动定位', '通知 500m', '15s 扩大'].map((t, i) => (
-              <View key={t} style={{ flexDirection: 'row', alignItems: 'center' }}>
-                {i > 0 && <View style={{ width: 3, height: 3, borderRadius: 2, backgroundColor: '#41675F', marginHorizontal: 8 }} />}
-                <Txt style={{ color: '#7FA098', fontSize: 10, letterSpacing: 0.5 }}>{t}</Txt>
-              </View>
-            ))}
-          </View>
+          <Txt style={{ color: pressing ? '#FFC9C4' : '#8B919D', fontSize: 11.5, marginTop: spacing.md, textAlign: 'center' }}>{sosLabel}</Txt>
         </View>
 
-        <View style={styles.heroFoot}>
-          <Txt style={{ color: '#8FB0A7', fontSize: 11 }}>紧急情况请同时拨打 120</Txt>
-          <Txt style={{ color: '#CFE3DC', fontSize: 11, fontWeight: '700' }}>全程留痕 · 通话隐私保护</Txt>
+        <View style={{ flexDirection: 'row', paddingHorizontal: spacing.lg, marginTop: spacing.lg }}>
+          {[
+            { label: '120 急救', icon: 'phone' as IconName, onPress: () => Linking.openURL('tel:120').catch(() => {}) },
+            { label: '紧急联系人', icon: 'contacts' as IconName, onPress: () => router.push('/contacts') },
+            { label: '志愿者', icon: 'shield' as IconName, onPress: () => router.push('/volunteer') }
+          ].map((c) => (
+            <Pressable
+              key={c.label}
+              onPress={c.onPress}
+              style={({ pressed }) => [styles.chip, { opacity: pressed ? 0.7 : 1 }]}
+            >
+              <Icon name={c.icon} size={15} color="#FF8A80" />
+              <Txt style={{ color: '#E7E9EE', fontSize: 11, fontWeight: '600', marginLeft: 5 }}>{c.label}</Txt>
+            </Pressable>
+          ))}
         </View>
+
+        <Txt style={{ color: '#6E7480', fontSize: 10, textAlign: 'center', marginTop: spacing.md, marginBottom: 38 }}>
+          紧急情况请同时拨打 120 · 15s 无人响应自动扩大范围
+        </Txt>
       </View>
 
       {summary && (
-        <Card style={{ paddingVertical: spacing.lg }}>
-          <Row style={{ alignItems: 'flex-start' }}>
-            {[
-              { value: summary.aedTotal, label: 'AED 点位' },
-              { value: summary.volunteerOnline, label: '在线志愿者' },
-              { value: summary.avgResponseMinutes, label: '平均响应 / 分' },
-              { value: summary.trainingOpen, label: '开放培训' }
-            ].map((s, i, arr) => (
-              <View key={s.label} style={{ flex: 1, alignItems: 'center', borderLeftWidth: i === 0 ? 0 : 1, borderLeftColor: palette.line }}>
-                <Txt style={{ fontSize: 24, fontWeight: '800', color: i === 2 ? palette.accent : palette.ink }}>{s.value}</Txt>
-                <Txt variant="caption" style={{ color: palette.muted, marginTop: 2 }}>{s.label}</Txt>
-              </View>
-            ))}
-          </Row>
-        </Card>
+        <View style={styles.stats}>
+          {[
+            { value: summary.aedTotal, label: 'AED 点位' },
+            { value: summary.volunteerOnline, label: '在线志愿者' },
+            { value: summary.avgResponseMinutes, label: '平均响应 / 分' },
+            { value: summary.trainingOpen, label: '开放培训' }
+          ].map((s, i) => (
+            <View key={s.label} style={{ flex: 1, alignItems: 'center', borderLeftWidth: i === 0 ? 0 : 1, borderLeftColor: palette.line }}>
+              <Txt style={{ fontSize: 21, fontWeight: '800', color: i === 2 ? palette.primary : palette.ink }}>{s.value}</Txt>
+              <Txt style={{ fontSize: 10.5, color: palette.muted, marginTop: 2 }}>{s.label}</Txt>
+            </View>
+          ))}
+        </View>
       )}
 
-      {ann && (
-        <View style={styles.announcement}>
-          <View style={styles.announcementBar} />
-          <View style={{ flex: 1 }}>
+      <View style={{ paddingHorizontal: spacing.lg }}>
+        {care && (
+          <Card style={{ backgroundColor: palette.warningSoft, paddingVertical: spacing.md }}>
             <Row>
-              <Badge
-                label={ann.place || '公告'}
-                tone={ann.level === 'warning' ? 'warning' : ann.level === 'success' ? 'success' : ann.level === 'critical' ? 'danger' : 'primary'}
-              />
-              <Txt variant="label" style={{ color: palette.muted }}>
+              <Txt variant="bold" style={{ color: palette.warning }}>关怀模式已开启</Txt>
+              <Badge label="字号已放大" tone="warning" />
+            </Row>
+          </Card>
+        )}
+
+        <Row style={{ marginTop: spacing.md, marginBottom: spacing.sm }}>
+          <Txt variant="bold" style={{ fontSize: 16 }}>快速守护</Txt>
+          <Txt variant="caption" style={{ color: palette.muted }}>常用功能</Txt>
+        </Row>
+        <View style={styles.grid}>
+          {QUICK.map((q) => {
+            const t = tints[q.tint];
+            return (
+              <Pressable key={q.label} onPress={() => router.push(q.route)} style={({ pressed }) => [styles.tile, { opacity: pressed ? 0.7 : 1 }]}>
+                <View style={[styles.tileIcon, { backgroundColor: t.bg }]}>
+                  <Icon name={q.icon} size={20} color={t.fg} />
+                </View>
+                <Txt style={{ color: palette.text, fontSize: 11.5, fontWeight: '600', marginTop: 7, textAlign: 'center' }}>{q.label}</Txt>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {ann && (
+          <Card style={{ paddingVertical: spacing.md }}>
+            <Row>
+              <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+                <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: palette.primary, marginRight: 7 }} />
+                <Txt style={{ fontSize: 11, color: palette.primary, fontWeight: '700', letterSpacing: 0.5 }}>最新公告</Txt>
+              </View>
+              <Txt style={{ fontSize: 10.5, color: palette.muted }}>
                 {String((annIndex % announcements.length) + 1).padStart(2, '0')} / {String(announcements.length).padStart(2, '0')}
               </Txt>
             </Row>
             <Pressable onPress={() => setAnnIndex((i) => (i + 1) % Math.max(1, announcements.length))} style={{ marginTop: spacing.sm }}>
-              <Txt variant="h2" numberOfLines={2}>{ann.title}</Txt>
+              <Txt variant="bold" numberOfLines={2} style={{ fontSize: 15 }}>{ann.title}</Txt>
               {!!ann.body && (
-                <Txt variant="caption" style={{ color: palette.muted, marginTop: 4, lineHeight: 19 }} numberOfLines={3}>
+                <Txt variant="caption" style={{ color: palette.muted, marginTop: 4, lineHeight: 19 }} numberOfLines={2}>
                   {ann.body}
                 </Txt>
               )}
             </Pressable>
             {announcements.length > 1 && (
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: spacing.md }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: spacing.md }}>
                 {announcements.map((a, i) => (
                   <View
                     key={a.id}
                     style={{
-                      width: i === annIndex % announcements.length ? 18 : 6,
+                      width: i === annIndex % announcements.length ? 16 : 5,
                       height: 4,
                       borderRadius: 2,
-                      marginRight: 5,
-                      backgroundColor: i === annIndex % announcements.length ? palette.accent : palette.border
+                      marginHorizontal: 2.5,
+                      backgroundColor: i === annIndex % announcements.length ? palette.primary : '#D9DDE5'
                     }}
                   />
                 ))}
               </View>
             )}
-          </View>
-        </View>
-      )}
-
-      <Row style={{ marginTop: spacing.sm, marginBottom: spacing.md }}>
-        <Txt variant="bold" style={{ fontSize: 17 }}>快捷服务</Txt>
-        <Txt variant="caption" style={{ color: palette.muted }}>常用功能</Txt>
-      </Row>
-      <View style={styles.grid}>
-        {QUICK.map((q) => (
-          <Pressable key={q.label} onPress={() => router.push(q.route)} style={({ pressed }) => [styles.tile, { opacity: pressed ? 0.75 : 1 }]}>
-            <View style={styles.tileIcon}>
-              <Icon name={q.icon} size={20} color={palette.primary} />
-            </View>
-            <Txt variant="caption" style={{ color: palette.text, fontWeight: '600', marginTop: 8, textAlign: 'center' }}>{q.label}</Txt>
-          </Pressable>
-        ))}
-      </View>
-
-      <Card>
-        <Row style={{ marginBottom: spacing.xs }}>
-          <Txt variant="bold" style={{ fontSize: 17 }}>我的呼救</Txt>
-          <Pressable onPress={loadMine}><Txt variant="caption" style={{ color: palette.primary, fontWeight: '600' }}>刷新</Txt></Pressable>
-        </Row>
-        {mine === null ? (
-          <Spinner label="加载中…" />
-        ) : mine.length === 0 ? (
-          <EmptyState title="暂无呼救记录" hint="长按 SOS 发起呼救后，处理进度会显示在这里" />
-        ) : (
-          mine.map((it) => (
-            <Pressable
-              key={it.id}
-              onPress={() => router.push('/incident/' + it.id)}
-              style={{ paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: palette.line }}
-            >
-              <Row>
-                <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-                  <View style={{ width: 7, height: 7, borderRadius: 4, marginRight: 8, backgroundColor: it.status === 'closed' || it.status === 'cancelled' ? palette.border : palette.accent }} />
-                  <Txt variant="bold" numberOfLines={1}>{it.publicNo}</Txt>
-                </View>
-                <Badge label={statusLabel(it.status)} tone={it.status === 'closed' || it.status === 'cancelled' ? 'muted' : 'primary'} />
-              </Row>
-              <Txt variant="caption" style={{ color: palette.muted, marginTop: 4, marginLeft: 15 }}>
-                {it.place} · {relativeTime(it.createdAt)}
-              </Txt>
-            </Pressable>
-          ))
+          </Card>
         )}
-      </Card>
 
-      <View style={{ alignItems: 'center', marginTop: spacing.sm }}>
-        <BrandMark size={26} />
-        <Txt variant="caption" style={{ textAlign: 'center', marginTop: spacing.sm, color: palette.muted, lineHeight: 18 }}>
-          本平台提供呼救与调度协助，不替代专业急救。
-        </Txt>
+        <Card>
+          <Row style={{ marginBottom: spacing.xs }}>
+            <Txt variant="bold" style={{ fontSize: 16 }}>我的呼救</Txt>
+            <Pressable onPress={loadMine}><Txt variant="caption" style={{ color: palette.primary, fontWeight: '700' }}>刷新</Txt></Pressable>
+          </Row>
+          {mine === null ? (
+            <Spinner label="加载中…" />
+          ) : mine.length === 0 ? (
+            <EmptyState title="暂无呼救记录" hint="长按急救按钮发起呼救后，处理进度会显示在这里" />
+          ) : (
+            mine.map((it) => (
+              <Pressable
+                key={it.id}
+                onPress={() => router.push('/incident/' + it.id)}
+                style={{ paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: palette.line }}
+              >
+                <Row>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+                    <View style={{ width: 7, height: 7, borderRadius: 4, marginRight: 8, backgroundColor: it.status === 'closed' || it.status === 'cancelled' ? palette.line : palette.primary }} />
+                    <Txt variant="bold" numberOfLines={1}>{it.publicNo}</Txt>
+                  </View>
+                  <Badge label={statusLabel(it.status)} tone={it.status === 'closed' || it.status === 'cancelled' ? 'muted' : 'primary'} />
+                </Row>
+                <Txt variant="caption" style={{ color: palette.muted, marginTop: 4, marginLeft: 15 }}>
+                  {it.place} · {relativeTime(it.createdAt)}
+                </Txt>
+              </Pressable>
+            ))
+          )}
+        </Card>
       </View>
     </Screen>
   );
@@ -350,42 +337,53 @@ export default function Home() {
 const styles = StyleSheet.create({
   hero: {
     backgroundColor: palette.night,
-    borderRadius: 30,
-    padding: spacing.lg,
-    marginBottom: spacing.md,
-    ...shadow.float
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    paddingBottom: 0,
+    overflow: 'hidden'
   },
-  ringOuter: {
-    width: 248, height: 248, borderRadius: 124,
-    borderWidth: 1, borderColor: 'rgba(228,87,46,0.30)',
+  glowA: {
+    position: 'absolute', width: 320, height: 320, borderRadius: 160,
+    backgroundColor: 'rgba(240,68,56,0.18)', top: 60, alignSelf: 'center'
+  },
+  glowB: {
+    position: 'absolute', width: 240, height: 240, borderRadius: 120,
+    backgroundColor: 'rgba(11,165,164,0.10)', bottom: -80, right: -60
+  },
+  ring: {
+    width: 232, height: 232, borderRadius: 116,
+    borderWidth: 1, borderColor: 'rgba(240,68,56,0.28)',
     alignItems: 'center', justifyContent: 'center'
   },
   ringInner: {
-    width: 208, height: 208, borderRadius: 104,
-    borderWidth: 1, borderColor: 'rgba(228,87,46,0.52)',
+    width: 196, height: 196, borderRadius: 98,
+    borderWidth: 1, borderColor: 'rgba(240,68,56,0.42)',
     alignItems: 'center', justifyContent: 'center'
   },
   sos: {
-    width: 168, height: 168, borderRadius: 84,
-    alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#E4572E', shadowOpacity: 0.45, shadowRadius: 22, shadowOffset: { width: 0, height: 8 }, elevation: 10
+    width: 164, height: 164, borderRadius: 82,
+    alignItems: 'center', justifyContent: 'center'
   },
-  heroFoot: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)', marginTop: spacing.lg, paddingTop: spacing.md
+  chip: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginHorizontal: 3,
+    paddingVertical: 9,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.07)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.09)'
   },
-  announcement: {
+  stats: {
     flexDirection: 'row',
     backgroundColor: palette.card,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: palette.line,
-    padding: spacing.lg,
-    marginBottom: spacing.md,
+    borderRadius: 18,
+    marginHorizontal: spacing.lg,
+    marginTop: -26,
+    paddingVertical: spacing.md,
     ...shadow.card
-  },
-  announcementBar: {
-    width: 4, borderRadius: 2, backgroundColor: palette.accent, marginRight: spacing.md
   },
   grid: {
     flexDirection: 'row',
@@ -396,16 +394,14 @@ const styles = StyleSheet.create({
   tile: {
     width: '31.5%',
     backgroundColor: palette.card,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: palette.line,
-    paddingVertical: spacing.lg,
+    borderRadius: 16,
+    paddingVertical: 13,
     alignItems: 'center',
-    marginBottom: spacing.md
+    marginBottom: spacing.sm,
+    ...shadow.card
   },
   tileIcon: {
-    width: 40, height: 40, borderRadius: 14,
-    backgroundColor: palette.primarySoft,
+    width: 38, height: 38, borderRadius: 12,
     alignItems: 'center', justifyContent: 'center'
   }
 });

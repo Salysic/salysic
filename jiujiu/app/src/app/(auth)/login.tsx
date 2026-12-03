@@ -32,15 +32,15 @@ export default function Login() {
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <BrandMark size={40} />
           <View style={{ marginLeft: spacing.sm }}>
-            <Txt style={{ color: '#F5F2EA', fontSize: 16, fontWeight: '800', letterSpacing: 0.5 }}>救在身边</Txt>
-            <Txt style={{ color: '#8FB0A7', fontSize: 10, letterSpacing: 1.4, marginTop: 1 }}>NEIGHBORHOOD RESCUE</Txt>
+            <Txt style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800', letterSpacing: 0.5 }}>救在身边</Txt>
+            <Txt style={{ color: '#9AA0AC', fontSize: 10, letterSpacing: 1.4, marginTop: 1 }}>NEIGHBORHOOD RESCUE</Txt>
           </View>
         </View>
 
-        <Txt style={{ color: '#F5F2EA', fontSize: 30, lineHeight: 40, fontWeight: '800', letterSpacing: -0.8, marginTop: spacing.xl }}>
+        <Txt style={{ color: '#FFFFFF', fontSize: 30, lineHeight: 40, fontWeight: '800', letterSpacing: -0.8, marginTop: spacing.xl }}>
           每一次呼救，{'\n'}都有人回应。
         </Txt>
-        <Txt style={{ color: '#A9BDB7', fontSize: 13, lineHeight: 21, marginTop: spacing.sm }}>
+        <Txt style={{ color: '#B0B6C2', fontSize: 13, lineHeight: 21, marginTop: spacing.sm }}>
           一键呼救 · 500 米救护员响应 · 智能派车
         </Txt>
 
@@ -50,10 +50,10 @@ export default function Login() {
 
         <View style={{ flexDirection: 'row', marginTop: spacing.sm }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: spacing.lg }}>
-            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#5BD6A8', marginRight: 6 }} />
-            <Txt style={{ color: '#8FB0A7', fontSize: 11 }}>急救网络在线</Txt>
+            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#12B76A', marginRight: 6 }} />
+            <Txt style={{ color: '#9AA0AC', fontSize: 11 }}>急救网络在线</Txt>
           </View>
-          <Txt style={{ color: '#8FB0A7', fontSize: 11 }}>15s 无人响应自动扩大范围</Txt>
+          <Txt style={{ color: '#9AA0AC', fontSize: 11 }}>15s 无人响应自动扩大范围</Txt>
         </View>
       </View>
 

@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
   map: {
     width: '100%',
     height: MAP_H,
-    backgroundColor: '#EDEFE6',
+    backgroundColor: '#F7F8FA',
     borderRadius: 18,
     overflow: 'hidden',
     position: 'relative'
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     borderWidth: 1,
-    borderColor: '#E1DDD0'
+    borderColor: '#E6E8EE'
   },
   marker: {
     position: 'absolute',
