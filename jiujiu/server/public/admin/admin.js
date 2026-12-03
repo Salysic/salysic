@@ -62,7 +62,7 @@
       online: ['在线', 'ok'], offline: ['离线', 'mute'], rejected: ['未通过', 'bad'],
       normal: ['正常', 'ok'], pending: ['待巡检', 'wait'], fault: ['故障', 'bad'],
       open: ['可报名', 'ok'], accepted: ['已接单', 'info'], checked_in: ['已签到', 'info'],
-      completed: ['已完成', 'ok'], approved: ['已通过', 'ok'],
+      completed: ['已完成', 'ok'], approved: ['已通过', 'ok'], certified: ['已认证', 'ok'],
       enrolled: ['已报名', 'info'], cancelled: ['已取消', 'mute'], closed: ['已截止', 'mute'],
       review_pending: ['待审核', 'wait'],
       finished: ['已结束', 'mute'],
@@ -1076,7 +1076,7 @@
       }
       return '<tr><td><b>' + esc(a.realName) + '</b><span class="sub">' + esc(a.phone || '') + '</span></td>' +
         '<td>' + esc(a.certType || '') + '<span class="sub">' + esc(a.certNo || '') + '</span></td>' +
-        '<td>' + esc(a.place) + '</td><td>' + pill(a.status === 'approved' ? 'approved' : a.status === 'rejected' ? 'rejected' : 'review_pending') + '</td>' +
+        '<td>' + esc(a.place) + '</td><td>' + pill(a.status === 'approved' ? 'certified' : a.status === 'rejected' ? 'rejected' : 'review_pending') + '</td>' +
         '<td>' + fmt(a.createdAt, true) + '</td><td>' + ops.join('') + '</td></tr>';
     }).join('') : '<tr><td colspan="6" class="empty">暂无认证申请</td></tr>';
     view().innerHTML = '<div class="card"><div class="card-head"><h2>救护员认证申请</h2><span>共 ' + d.items.length + ' 条</span></div>' +
@@ -1121,7 +1121,7 @@
       field('辖区', esc(a.place)) +
       field('证件类型', esc(a.certType || '—')) +
       field('证件编号', esc(a.certNo || '—')) +
-      field('状态', pill(a.status === 'approved' ? 'approved' : a.status === 'rejected' ? 'rejected' : 'review_pending')) +
+      field('状态', pill(a.status === 'approved' ? 'certified' : a.status === 'rejected' ? 'rejected' : 'review_pending')) +
       '<div class="full">' + (a.hasImage ? '<img src="' + esc(a.certImage) + '" style="max-width:100%;border-radius:8px" />' : '<div class="sub">未上传证件照片</div>') + '</div>' +
       (a.reviewNote ? '<div class="full">' + field('审核意见', esc(a.reviewNote)) + '</div>' : '') +
       '</div>',

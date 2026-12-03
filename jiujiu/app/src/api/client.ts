@@ -136,7 +136,12 @@ export const api = {
   volunteerList: () => apiFetch<{ items: (VolunteerMe & { name: string; phone: string })[] }>('/volunteers'),
   volunteerVerify: (id: string, decision: string, certs?: string[]) => apiFetch<{ id: string; pending: boolean; status: string }>(`/volunteers/${id}/verify`, { method: 'POST', body: { decision, certs } }),
   volunteerApply: (placeId: string) => apiFetch<{ id: string; pending: boolean }>('/volunteers/apply', { method: 'POST', body: { placeId } }),
-  rescuerApplication: () => apiFetch<{ application: RescuerApplication | null; volunteer: User['volunteer'] }>('/rescuer/application'),
+  rescuerApplication: () => apiFetch<{
+    application: RescuerApplication | null;
+    volunteer: { id: string; placeId: string; place: string; level: string; pending: boolean; status: string; certs: string[]; certifiedAt: string | null } | null;
+    certified: boolean;
+    certStatus: string;
+  }>('/rescuer/application'),
   rescuerApply: (data: { placeId: string; realName: string; phone: string; certType: string; certNo: string; certIssuer?: string; certImage?: string }) =>
     apiFetch<RescuerApplication>('/rescuer/application', { method: 'POST', body: data }),
   tasks: () => apiFetch<{ items: TaskItem[] }>('/tasks'),

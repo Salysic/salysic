@@ -27,11 +27,24 @@ function view(a, detail) {
 router.get('/rescuer/application', authRequired, (req, res) => {
   const row = db.get().prepare('SELECT * FROM rescuer_applications WHERE user_id = ? ORDER BY created_at DESC LIMIT 1').get(req.user.id);
   const vol = myVolunteer(req.user.id);
+  let certs = [];
+  if (vol) {
+    try { certs = JSON.parse(vol.certs_json) || []; } catch (e) { certs = []; }
+  }
+  // 已认证：存量已审核通过的志愿者（即使没有线上申请记录）也视为已认证
+  const certified = !!vol && !vol.pending && vol.status !== 'rejected' && certs.some((c) => c && c !== '待审核');
+  const certStatus = certified ? 'certified' : row ? row.status : 'none';
   res.json({
     ok: true,
     data: {
       application: row ? view(row, false) : null,
-      volunteer: vol ? { id: vol.id, level: vol.level, pending: !!vol.pending, status: vol.status, certs: JSON.parse(vol.certs_json) } : null
+      volunteer: vol ? {
+        id: vol.id, placeId: vol.place_id, place: placeName(vol.place_id),
+        level: vol.level, pending: !!vol.pending, status: vol.status,
+        certs, certifiedAt: vol.verified_at || null
+      } : null,
+      certified,
+      certStatus
     }
   });
 });
@@ -52,6 +65,12 @@ router.post('/rescuer/application', authRequired, (req, res) => {
   }
   const pending = db.get().prepare("SELECT * FROM rescuer_applications WHERE user_id = ? AND status = 'pending'").get(req.user.id);
   if (pending) return res.status(409).json({ ok: false, code: 'ALREADY_PENDING', message: '已有待审核的认证申请' });
+  const vol = myVolunteer(req.user.id);
+  let volCerts = [];
+  try { volCerts = vol ? (JSON.parse(vol.certs_json) || []) : []; } catch (e) { volCerts = []; }
+  if (vol && !vol.pending && vol.status !== 'rejected' && volCerts.some((c) => c && c !== '待审核')) {
+    return res.status(409).json({ ok: false, code: 'ALREADY_CERTIFIED', message: '你已完成救护员认证，无需重复申请' });
+  }
   const image = typeof b.certImage === 'string' ? b.certImage : '';
   if (image && (!/^data:image\/(png|jpe?g|webp);base64,/.test(image) || image.length > 900000)) {
     return res.status(400).json({ ok: false, code: 'VALIDATION_FAILED', message: '证件照片格式不正确或图片过大（请小于 600KB）' });

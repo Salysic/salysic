@@ -12,6 +12,8 @@ const CERT_TYPES = ['红十字救护员证', '护士执业证', '医师执业证
 export default function RescuerApply() {
   const { user, care, refresh } = useAuth();
   const [app, setApp] = useState<RescuerApplication | null>(null);
+  const [certified, setCertified] = useState(false);
+  const [certVol, setCertVol] = useState<{ place: string; level: string; certs: string[]; certifiedAt: string | null } | null>(null);
   const [places, setPlaces] = useState<PlaceOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -29,6 +31,8 @@ export default function RescuerApply() {
     try {
       const [a, p] = await Promise.all([api.rescuerApplication(), api.places()]);
       setApp(a.application);
+      setCertified(a.certified);
+      setCertVol(a.volunteer);
       setPlaces(p.items.filter((x) => x.level >= 4));
       setForm((f) => ({
         ...f,
@@ -89,7 +93,7 @@ export default function RescuerApply() {
 
   if (loading) return <Screen care={care}><Spinner label="加载认证信息…" /></Screen>;
 
-  if (app && app.status === 'pending') {
+  if (app && app.status === 'pending' && !certified) {
     return (
       <Screen care={care}>
         <Card>
@@ -97,6 +101,9 @@ export default function RescuerApply() {
             <Txt variant="h2">认证审核中</Txt>
             <Badge label="待审核" tone="warning" />
           </Row>
+          <Txt variant="caption" style={{ color: palette.muted, marginTop: spacing.sm }}>
+            认证状态：待审核
+          </Txt>
           <Txt variant="caption" style={{ color: palette.muted, marginTop: spacing.sm }}>
             提交时间：{formatDateTime(app.createdAt)}
           </Txt>
@@ -109,18 +116,31 @@ export default function RescuerApply() {
     );
   }
 
-  if (app && app.status === 'approved') {
+  if (certified || (app && app.status === 'approved')) {
     return (
       <Screen care={care}>
-        <Card>
+        <Card style={{ backgroundColor: palette.successSoft }}>
           <Row>
-            <Txt variant="h2">认证已通过</Txt>
+            <Txt variant="h2" style={{ color: palette.success }}>已认证</Txt>
             <Badge label="已认证" tone="success" />
           </Row>
-          <Info app={app} />
-          <Txt variant="caption" style={{ color: palette.muted, marginTop: spacing.md }}>
-            你已成为辖区救护员，可在「志愿者中心」开启值守并接收附近求救信息。
+          <Txt variant="caption" style={{ color: palette.muted, marginTop: spacing.sm }}>
+            认证状态：已认证
           </Txt>
+          <Txt variant="caption" style={{ color: palette.muted, marginTop: 2 }}>
+            你已具备辖区救护员资质，可在「志愿者中心」开启值守并接收附近求救信息。
+          </Txt>
+        </Card>
+        <Card>
+          <Txt variant="bold" style={{ marginBottom: spacing.sm }}>认证信息</Txt>
+          {app && app.status === 'approved' ? <Info app={app} /> : certVol ? (
+            <View>
+              <Line label="所属辖区" value={certVol.place || '—'} />
+              <Line label="救护员等级" value={certVol.level || '—'} />
+              <Line label="认证资质" value={certVol.certs.filter((c) => c !== '待审核').join('、') || '—'} />
+              <Line label="认证时间" value={certVol.certifiedAt ? formatDateTime(certVol.certifiedAt) : '—'} />
+            </View>
+          ) : null}
         </Card>
       </Screen>
     );

@@ -162,7 +162,10 @@ export default function VolunteerCenter() {
       <Card>
         <Row>
           <Txt variant="h2">{me.level}</Txt>
-          <Badge label={me.pending ? '待审核' : me.duty ? '值守中' : '已认证'} tone={me.pending ? 'warning' : me.duty ? 'success' : 'muted'} />
+          <Badge
+            label={me.pending ? '待审核' : me.status === 'rejected' ? '未通过' : me.duty ? '值守中' : '已认证'}
+            tone={me.pending ? 'warning' : me.status === 'rejected' ? 'danger' : me.duty ? 'success' : 'muted'}
+          />
         </Row>
         <Txt variant="caption" style={{ color: palette.muted, marginTop: 2 }}>
           {me.place} · 累计服务 {me.hours} 小时
