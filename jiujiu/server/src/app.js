@@ -53,6 +53,8 @@ async function createApp() {
   const publicDir = path.join(__dirname, '..', 'public');
   app.use(express.static(publicDir, { extensions: ['html'] }));
   app.get('/', (req, res) => res.redirect('/admin/'));
+  // 移动端 H5（Expo Web 单页应用）深链接回退
+  app.get(['/app', '/app/*'], (req, res) => res.sendFile(path.join(publicDir, 'app', 'index.html')));
   app.use((req, res) => res.status(404).json({ ok: false, code: 'NOT_FOUND', message: '接口或页面不存在' }));
   app.use((err, req, res, next) => {
     console.error('[api-error]', err && err.stack ? err.stack : err);

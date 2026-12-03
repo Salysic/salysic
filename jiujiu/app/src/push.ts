@@ -6,19 +6,21 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { api } from './api/client';
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false
-  })
-});
+if (Platform.OS !== 'web') {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false
+    })
+  });
+}
 
 let registeredFor: string | null = null;
 
 export async function registerPushToken(force = false): Promise<string | null> {
-  if (!Device.isDevice) return null;
+  if (Platform.OS === 'web' || !Device.isDevice) return null;
   try {
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('emergency', {

@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 import { api, setAuthToken, User, ApiError } from '../api/client';
 import { registerPushToken } from '../push';
 
@@ -21,6 +22,13 @@ interface AuthState {
 
 const Ctx = createContext<AuthState | null>(null);
 
+/* Web 端没有 SecureStore，退回 AsyncStorage（localStorage）；原生端仍用安全存储。 */
+const secureStore = {
+  get: (k: string) => (Platform.OS === 'web' ? AsyncStorage.getItem(k) : SecureStore.getItemAsync(k)),
+  set: (k: string, v: string) => (Platform.OS === 'web' ? AsyncStorage.setItem(k, v) : SecureStore.setItemAsync(k, v)),
+  del: (k: string) => (Platform.OS === 'web' ? AsyncStorage.removeItem(k) : SecureStore.deleteItemAsync(k))
+};
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -30,14 +38,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const applyToken = useCallback(async (t: string | null) => {
     setToken(t);
     setAuthToken(t);
-    if (t) await SecureStore.setItemAsync(TOKEN_KEY, t);
-    else await SecureStore.deleteItemAsync(TOKEN_KEY);
+    if (t) await secureStore.set(TOKEN_KEY, t);
+    else await secureStore.del(TOKEN_KEY);
   }, []);
 
   useEffect(() => {
     (async () => {
       try {
-        const saved = await SecureStore.getItemAsync(TOKEN_KEY);
+        const saved = await secureStore.get(TOKEN_KEY);
         const careSaved = await AsyncStorage.getItem(CARE_KEY);
         if (careSaved === '1') setCareState(true);
         if (saved) {
