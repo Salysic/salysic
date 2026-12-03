@@ -285,6 +285,68 @@ CREATE TABLE IF NOT EXISTS device_alerts (
   created_at TEXT NOT NULL
 );
 
+-- 智能设备中心：可穿戴体征设备、AED 物联网网关、急救车车载终端统一接入。
+-- 真实接入方式：设备持有 ingest_token，通过 POST /api/v1/device-ingest 上报遥测与告警。
+CREATE TABLE IF NOT EXISTS devices (
+  id TEXT PRIMARY KEY,
+  place_id TEXT,
+  type TEXT NOT NULL,
+  name TEXT NOT NULL,
+  model TEXT,
+  serial_no TEXT,
+  status TEXT NOT NULL DEFAULT 'offline',
+  battery INTEGER,
+  owner_user_id TEXT,
+  bind_code TEXT,
+  ingest_token TEXT,
+  ref_id TEXT,
+  meta_json TEXT,
+  last_seen_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_devices_owner ON devices (owner_user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_devices_place ON devices (place_id, type);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_devices_bind_code ON devices (bind_code);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_devices_token ON devices (ingest_token);
+
+CREATE TABLE IF NOT EXISTS device_telemetry (
+  id TEXT PRIMARY KEY,
+  device_id TEXT NOT NULL,
+  hr REAL,
+  spo2 REAL,
+  lat REAL,
+  lng REAL,
+  battery INTEGER,
+  payload_json TEXT,
+  at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_device_tel_device ON device_telemetry (device_id, at);
+
+CREATE TABLE IF NOT EXISTS device_events (
+  id TEXT PRIMARY KEY,
+  device_id TEXT NOT NULL,
+  user_id TEXT,
+  level TEXT NOT NULL,
+  type TEXT NOT NULL,
+  message TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_device_events_device ON device_events (device_id, created_at);
+
+CREATE TABLE IF NOT EXISTS simulation_runs (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  scenario_id TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'running',
+  score INTEGER,
+  turns_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  ended_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_simulation_runs_user ON simulation_runs (user_id, created_at);
+
+
 -- 角色与权限：系统角色固定，自定义角色由平台管理员维护；权限点存库便于后台展示。
 CREATE TABLE IF NOT EXISTS roles (
   code TEXT PRIMARY KEY,

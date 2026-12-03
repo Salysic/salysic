@@ -21,6 +21,7 @@
       volunteers: { pending: '', placeId: '' },
       tasks: { placeId: '', status: '' },
       aeds: { placeId: '', status: '' },
+      devices: { placeId: '', type: '', status: '' },
       users: { q: '', role: '', page: 1 },
       audit: { q: '', entity: '', from: '', to: '', page: 1 },
       notifications: { level: '' }
@@ -65,6 +66,7 @@
       completed: ['已完成', 'ok'], approved: ['已通过', 'ok'], certified: ['已认证', 'ok'],
       enrolled: ['已报名', 'info'], cancelled: ['已取消', 'mute'], closed: ['已截止', 'mute'],
       review_pending: ['待审核', 'wait'],
+      alarm: ['告警', 'bad'], maintenance: ['维护中', 'wait'],
       finished: ['已结束', 'mute'],
       critical: ['紧急', 'bad'], warning: ['预警', 'wait'], success: ['完成', 'ok'], info: ['通知', 'info'], mute: ['一般', 'mute']
     };
@@ -168,7 +170,8 @@
       { key: 'vehicles', label: '车辆与物资', icon: '⬒', perm: 'vehicle.view' },
       { key: 'volunteers', label: '志愿者', icon: '♟', perm: 'volunteer.view' },
       { key: 'tasks', label: '服务任务', icon: '▦', perm: 'task.view' },
-      { key: 'aeds', label: 'AED 设备', icon: '❤', perm: 'aed.view' }
+      { key: 'aeds', label: 'AED 设备', icon: '❤', perm: 'aed.view' },
+      { key: 'devices', label: '智能设备', icon: '◈', perm: 'device.view' }
     ] },
     { group: '培训与内容', items: [
       { key: 'training', label: '培训管理', icon: '▤', perm: 'training.view' },
@@ -207,6 +210,7 @@
     volunteers: ['志愿者管理', '资质审核、等级与值守状态'],
     tasks: ['服务任务', '任务发布、报名、签到与服务时长'],
     aeds: ['AED 设备', '设备档案、巡检与耗材效期'],
+    devices: ['智能设备', '可穿戴、AED 物联网与车载终端接入管理'],
     training: ['培训管理', '培训期次、名额与报名名单'],
     content: ['内容运营', '首页公告、急救题库与考核成绩'],
     places: ['组织架构', '多级辖区与资源归属'],
@@ -901,6 +905,155 @@
       '<button class="ghost" data-act="modal-close">关闭</button>', true);
   }
 
+  /* ---------------- 智能设备 ---------------- */
+  const DEVICE_TYPES = [
+    { value: 'wearable', label: '可穿戴设备' },
+    { value: 'aed', label: 'AED 物联网' },
+    { value: 'vehicle', label: '车载终端' },
+    { value: 'gateway', label: '急救网关' }
+  ];
+  const DEVICE_STATUS = [
+    { value: '', label: '全部状态' },
+    { value: 'online', label: '在线' },
+    { value: 'offline', label: '离线' },
+    { value: 'alarm', label: '告警' },
+    { value: 'maintenance', label: '维护中' }
+  ];
+  function deviceTypeLabel(type) {
+    const t = DEVICE_TYPES.find((x) => x.value === type);
+    return t ? t.label : type;
+  }
+
+  async function renderDevices() {
+    await getPlaces();
+    const f = state.filters.devices;
+    const qs = new URLSearchParams();
+    if (f.placeId) qs.set('placeId', f.placeId);
+    if (f.type) qs.set('type', f.type);
+    if (f.status) qs.set('status', f.status);
+    const d = await api('/admin/devices?' + qs.toString());
+    const rows = d.items.length ? d.items.map((x) => {
+      const ops = ['<button class="act" data-act="device-detail" data-id="' + esc(x.id) + '">详情</button>'];
+      if (has('device.manage')) {
+        ops.push('<button class="act" data-act="device-edit" data-id="' + esc(x.id) + '">编辑</button>');
+        ops.push('<button class="act danger" data-act="device-delete" data-id="' + esc(x.id) + '">删除</button>');
+      }
+      return '<tr><td><b>' + esc(x.name) + '</b><span class="sub">' + esc(x.model || x.id) + ' · ' + esc(x.serialNo || '无序列号') + '</span></td>' +
+        '<td>' + esc(x.place || '—') + '</td><td>' + esc(deviceTypeLabel(x.type)) + '</td>' +
+        '<td>' + pill(x.status) + '</td><td>' + (x.battery === null || x.battery === undefined ? '—' : x.battery + '%') + '</td>' +
+        '<td>' + (x.ownerName ? esc(x.ownerName) : '<span class="sub">未绑定</span>') + '</td>' +
+        '<td>' + esc(fmt(x.lastSeenAt)) + '</td><td>' + ops.join('') + '</td></tr>';
+    }).join('') : '<tr><td colspan="8" class="empty">暂无智能设备</td></tr>';
+    view().innerHTML = '<div class="card"><div class="toolbar">' +
+      '<select data-filter="device-place">' + placeOptions(f.placeId, true) + '</select>' +
+      '<select data-filter="device-type">' + options([{ value: '', label: '全部类型' }].concat(DEVICE_TYPES), f.type) + '</select>' +
+      '<select data-filter="device-status">' + options(DEVICE_STATUS, f.status) + '</select>' +
+      '<div class="spacer"></div><span class="subtle">共 ' + d.items.length + ' 台</span>' +
+      (has('device.manage') ? '<button class="primary" data-act="device-add">接入设备</button>' : '') +
+      '</div><table><thead><tr><th>设备</th><th>辖区</th><th>类型</th><th>状态</th><th>电量</th><th>绑定用户</th><th>最近在线</th><th>操作</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+
+  function deviceModal(x) {
+    const isNew = !x;
+    const item = x || { name: '', placeId: '', type: 'wearable', status: 'offline', battery: 100, model: '', serialNo: '', refId: '' };
+    openModal(isNew ? '接入智能设备' : '编辑智能设备',
+      '<div class="form-grid">' +
+      field('设备名称', '<input id="dvName" value="' + esc(item.name) + '" placeholder="例如：陈小满的智能手表" />') +
+      field('所属辖区', '<select id="dvPlace">' + placeOptions(item.placeId, false) + '</select>') +
+      field('设备类型', '<select id="dvType">' + options(DEVICE_TYPES, item.type) + '</select>') +
+      field('状态', '<select id="dvStatus">' + options(DEVICE_STATUS.slice(1), item.status) + '</select>') +
+      field('电量 %', '<input id="dvBattery" type="number" min="0" max="100" value="' + esc(item.battery == null ? 100 : item.battery) + '" />') +
+      field('型号', '<input id="dvModel" value="' + esc(item.model || '') + '" placeholder="HUAWEI Watch D" />') +
+      field('序列号', '<input id="dvSerial" value="' + esc(item.serialNo || '') + '" placeholder="SN-XXXX" />') +
+      field('关联资源 ID', '<input id="dvRef" value="' + esc(item.refId || '') + '" placeholder="AED / 车辆 ID（可选）" />') +
+      '<div class="full note">接入后系统会生成设备绑定码与接入令牌。设备使用令牌向 <b>POST /api/v1/device-ingest</b> 上报遥测与告警。</div>' +
+      '</div>',
+      '<button class="ghost" data-act="modal-close">取消</button><button class="primary" id="dvSave">保存</button>');
+    $('#dvSave').onclick = async () => {
+      const payload = {
+        name: $('#dvName').value.trim(), placeId: $('#dvPlace').value, type: $('#dvType').value,
+        status: $('#dvStatus').value, battery: Number($('#dvBattery').value),
+        model: $('#dvModel').value.trim(), serialNo: $('#dvSerial').value.trim(), refId: $('#dvRef').value.trim()
+      };
+      if (!payload.name || !payload.placeId) { toast('请填写设备名称并选择辖区'); return; }
+      try {
+        if (isNew) {
+          const d = await api('/admin/devices', { method: 'POST', body: payload });
+          toast('设备已接入，绑定码 ' + d.device.bindCode);
+          closeModal();
+          renderDevices();
+          deviceDetail(d.device.id);
+        } else {
+          await api('/admin/devices/' + encodeURIComponent(x.id), { method: 'PUT', body: payload });
+          toast('已保存'); closeModal(); renderDevices();
+        }
+      } catch (e) { toast(e.message); }
+    };
+  }
+
+  async function deviceDetail(deviceId) {
+    const d = await api('/admin/devices/' + encodeURIComponent(deviceId));
+    const dv = d.device;
+    const tel = d.telemetry && d.telemetry.length ? d.telemetry.slice(0, 10).map((t) =>
+      '<tr><td>' + fmt(t.at) + '</td><td>' + (t.hr == null ? '—' : t.hr + ' bpm') + '</td><td>' + (t.spo2 == null ? '—' : t.spo2 + '%') + '</td><td>' + (t.battery == null ? '—' : t.battery + '%') + '</td><td class="sub">' + esc(t.lat && t.lng ? t.lat + ', ' + t.lng : '—') + '</td></tr>'
+    ).join('') : '<tr><td colspan="5" class="empty">暂无遥测数据</td></tr>';
+    const evs = d.events && d.events.length ? d.events.slice(0, 12).map((e) =>
+      '<div class="alarm ' + esc(e.level) + '"><i></i><div><b>' + esc(e.message) + '</b><span>' + fmt(e.createdAt) + ' · ' + esc(e.type) + '</span></div></div>'
+    ).join('') : '<div class="empty">暂无告警事件</div>';
+    const linked = d.linked ? '<div class="kv"><span>关联资源</span><b>' + esc(d.linked.name) + ' · ' + esc(d.linked.status) + '</b></div>' : '';
+    const secret = has('device.manage') ?
+      '<div class="divider"></div><div class="note" style="margin-bottom:6px">接入凭证（仅展示给有管理权限的人员）</div>' +
+      '<div class="kv"><span>绑定码</span><b id="dvBind">' + esc(dv.bindCode || '未生成 / 已绑定') + '</b></div>' +
+      '<div class="kv"><span>接入令牌</span><b style="max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="dvToken">' + esc(dv.ingestToken || '—') + '</b></div>' +
+      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">' +
+      '<button class="act" id="dvCopyBind">复制绑定码</button><button class="act" id="dvCopyToken">复制令牌</button>' +
+      '<button class="act" id="dvRotate">轮换令牌</button><button class="act" id="dvRebind">重置绑定码</button>' +
+      '<button class="act danger" id="dvUnbind">解绑用户</button></div>' : '';
+    openModal('设备详情 · ' + dv.name,
+      '<div class="grid3" style="margin-bottom:12px">' +
+        '<div class="kpi ' + (dv.status === 'alarm' ? 'danger' : dv.status === 'offline' ? 'warn' : 'ok') + '"><span>状态</span><b style="font-size:19px">' + esc(dv.statusLabel) + '</b></div>' +
+        '<div class="kpi"><span>电量</span><b style="font-size:19px">' + (dv.battery == null ? '—' : dv.battery + '%') + '</b></div>' +
+        '<div class="kpi"><span>最后在线</span><b style="font-size:15px;margin-top:10px">' + esc(fmt(dv.lastSeenAt)) + '</b></div>' +
+      '</div>' +
+      '<div class="kv"><span>设备编号</span><b>' + esc(dv.id) + '</b></div>' +
+      '<div class="kv"><span>类型 / 型号</span><b>' + esc(deviceTypeLabel(dv.type)) + ' · ' + esc(dv.model || '—') + '</b></div>' +
+      '<div class="kv"><span>序列号</span><b>' + esc(dv.serialNo || '—') + '</b></div>' +
+      '<div class="kv"><span>所属辖区</span><b>' + esc(dv.place || '—') + '</b></div>' +
+      '<div class="kv"><span>绑定用户</span><b>' + esc(dv.ownerName || '未绑定') + '</b></div>' +
+      linked + secret +
+      '<div class="divider"></div><div class="note" style="margin-bottom:6px">最近遥测</div>' +
+      '<table><thead><tr><th>时间</th><th>心率</th><th>血氧</th><th>电量</th><th>坐标</th></tr></thead><tbody>' + tel + '</tbody></table>' +
+      '<div class="divider"></div><div class="note" style="margin-bottom:2px">告警与事件</div>' + evs,
+      '<button class="ghost" data-act="modal-close">关闭</button>', true);
+    const copy = async (text, tip) => {
+      try { await navigator.clipboard.writeText(text); toast(tip); } catch (e) { toast('复制失败，请手动选择文本'); }
+    };
+    if ($('#dvCopyBind')) $('#dvCopyBind').onclick = () => copy(dv.bindCode || '', '绑定码已复制');
+    if ($('#dvCopyToken')) $('#dvCopyToken').onclick = () => copy(dv.ingestToken || '', '接入令牌已复制');
+    if ($('#dvRotate')) $('#dvRotate').onclick = async () => {
+      try {
+        await api('/admin/devices/' + encodeURIComponent(dv.id) + '/rotate-token', { method: 'POST' });
+        toast('令牌已轮换，请更新设备配置');
+        closeModal();
+        deviceDetail(dv.id);
+      } catch (e) { toast(e.message); }
+    };
+    if ($('#dvRebind')) $('#dvRebind').onclick = async () => {
+      try {
+        const r = await api('/admin/devices/' + encodeURIComponent(dv.id) + '/bind-code', { method: 'POST' });
+        toast('新绑定码：' + r.bindCode);
+        closeModal();
+        deviceDetail(dv.id);
+      } catch (e) { toast(e.message); }
+    };
+    if ($('#dvUnbind')) $('#dvUnbind').onclick = () => {
+      confirmModal('解绑用户', '解绑后设备将不再向该用户展示，确定继续？', '解绑', async () => {
+        await api('/admin/devices/' + encodeURIComponent(dv.id) + '/unbind', { method: 'POST' });
+        toast('已解绑'); renderDevices();
+      }, true);
+    };
+  }
+
   /* ---------------- 培训管理 ---------------- */
   function dtLocal(iso) {
     if (!iso) return '';
@@ -1403,7 +1556,11 @@
 
   /* ---------------- 设置 ---------------- */
   async function renderSettings() {
-    const [s, legal] = await Promise.all([api('/admin/settings'), api('/legal/current').catch(() => null)]);
+    const [s, legal, ai] = await Promise.all([
+      api('/admin/settings'),
+      api('/legal/current').catch(() => null),
+      api('/assistant/status').catch(() => null)
+    ]);
     view().innerHTML =
       '<div class="grid2">' +
         '<div class="card"><div class="card-head"><h2>高德地图</h2><span>Web 端 JS API</span></div><div class="card-body">' +
@@ -1433,6 +1590,14 @@
         '</div>' +
         '<div class="note" style="margin-top:10px">未配置时保持系统直拨。配置后平台自动申请隐私号 X，求救者与救援人员拨打 X 接通，双方真实号码不暴露；呼叫失败会自动回退直拨。回调地址：<code>/api/v1/webhooks/telephony/aliyun?token=你的回调密钥</code>，用于接收通话状态与录音地址。</div>' +
         '<div style="margin-top:12px"><button class="primary" data-act="telephony-save">保存云通信设置</button></div>' +
+      '</div></div>' +
+      '<div class="card" style="margin-top:14px"><div class="card-head"><h2>AI 急救助手</h2><span>' + (ai && ai.enabled ? '已接入 · ' + esc(ai.model) : '未配置密钥 · 本地知识库') + '</span></div><div class="card-body">' +
+        '<div class="grid3">' +
+          '<div class="kv"><span>服务商</span><b>' + esc(ai ? ai.provider : 'deepseek') + '</b></div>' +
+          '<div class="kv"><span>模型</span><b>' + esc(ai ? ai.model : 'deepseek-chat') + '</b></div>' +
+          '<div class="kv"><span>状态</span><b>' + (ai && ai.enabled ? '在线可用' : '未启用（自动降级知识库）') + '</b></div>' +
+        '</div>' +
+        '<div class="note" style="margin-top:10px">接入方式：在运行时环境变量中配置 <code>DEEPSEEK_API_KEY</code>（可选 <code>AI_BASE_URL</code>、<code>AI_MODEL</code>）后重新部署。未配置时急救助手自动使用本地 12 类急救知识库，情景演练使用内置剧本，不影响使用。</div>' +
       '</div></div>' +
       '<div class="card"><div class="card-head"><h2>数据维护</h2><span>危险操作</span></div><div class="card-body">' +
         '<div class="note">清理只删除业务流水，保留用户、组织、车辆、AED 与任务主数据。清理后不可恢复，请确认已完成备份。</div>' +
@@ -1586,6 +1751,18 @@
       const d = await api('/admin/aeds');
       const a = d.items.find((x) => x.id === el.dataset.id);
       if (a) aedHistory(a);
+    },
+    'device-add': () => deviceModal(null),
+    'device-edit': async (el) => {
+      const d = await api('/admin/devices/' + encodeURIComponent(el.dataset.id));
+      if (d && d.device) deviceModal(d.device);
+    },
+    'device-detail': (el) => deviceDetail(el.dataset.id),
+    'device-delete': (el) => {
+      confirmModal('删除智能设备', '删除后遥测与告警记录一并清除，确认继续？', '删除', async () => {
+        await api('/admin/devices/' + encodeURIComponent(el.dataset.id), { method: 'DELETE' });
+        toast('设备已删除'); renderDevices();
+      }, true);
     },
     'training-add': () => trainingModal(null),
     'training-edit': async (el) => {
@@ -1827,6 +2004,9 @@
     if (key === 'task-status') { f.tasks.status = el.value; renderTasks(); }
     if (key === 'aed-place') { f.aeds.placeId = el.value; renderAeds(); }
     if (key === 'aed-status') { f.aeds.status = el.value; renderAeds(); }
+    if (key === 'device-place') { f.devices.placeId = el.value; renderDevices(); }
+    if (key === 'device-type') { f.devices.type = el.value; renderDevices(); }
+    if (key === 'device-status') { f.devices.status = el.value; renderDevices(); }
     if (key === 'user-q') { f.users.q = el.value.trim(); f.users.page = 1; renderUsers(); }
     if (key === 'user-role') { f.users.role = el.value; f.users.page = 1; renderUsers(); }
     if (key === 'audit-q') { f.audit.q = el.value.trim(); f.audit.page = 1; renderAudit(); }
@@ -1931,6 +2111,7 @@
     volunteers: renderVolunteers,
     tasks: renderTasks,
     aeds: renderAeds,
+    devices: renderDevices,
     training: renderTraining,
     content: renderContent,
     places: renderPlaces,

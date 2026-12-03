@@ -12,6 +12,7 @@ const MODULES = [
   { code: 'volunteer', name: '志愿者' },
   { code: 'task', name: '服务任务' },
   { code: 'aed', name: 'AED 设备' },
+  { code: 'device', name: '智能设备' },
   { code: 'place', name: '组织架构' },
   { code: 'user', name: '用户管理' },
   { code: 'role', name: '角色权限' },
@@ -39,6 +40,8 @@ const PERMISSIONS = [
   ['aed.view', 'aed', '查看 AED', '查看设备分布、电量与巡检'],
   ['aed.inspect', 'aed', '记录巡检', '提交 AED 巡检结果'],
   ['aed.edit', 'aed', '管理 AED', '新增、编辑、删除设备'],
+  ['device.view', 'device', '查看智能设备', '查看可穿戴、AED 物联网与车载终端'],
+  ['device.manage', 'device', '管理智能设备', '新增、编辑、删除设备与轮换接入令牌'],
   ['place.view', 'place', '查看组织', '查看组织架构与辖区'],
   ['place.manage', 'place', '管理组织', '新增、编辑、删除辖区'],
   ['user.view', 'user', '查看用户', '查看用户列表与角色'],
@@ -72,13 +75,13 @@ const ROLE_DEFAULTS = {
   org_admin: [
     'dashboard.view', 'incident.view', 'incident.dispatch', 'incident.close', 'incident.export',
     'vehicle.view', 'vehicle.command', 'vehicle.edit', 'volunteer.view', 'volunteer.verify', 'volunteer.edit',
-    'task.view', 'task.manage', 'aed.view', 'aed.inspect', 'aed.edit', 'place.view',
+    'task.view', 'task.manage', 'aed.view', 'aed.inspect', 'aed.edit', 'device.view', 'device.manage', 'place.view',
     'user.view', 'user.manage', 'notification.view', 'notification.send', 'audit.view',
     'training.view', 'training.manage', 'announcement.manage', 'quiz.view'
   ],
   dispatcher: [
     'dashboard.view', 'incident.view', 'incident.dispatch', 'incident.close',
-    'vehicle.view', 'vehicle.command', 'volunteer.view', 'task.view', 'aed.view',
+    'vehicle.view', 'vehicle.command', 'volunteer.view', 'task.view', 'aed.view', 'device.view',
     'notification.view', 'training.view'
   ],
   citizen: [],

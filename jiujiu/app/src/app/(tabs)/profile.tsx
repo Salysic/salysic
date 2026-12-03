@@ -102,6 +102,7 @@ export default function Profile() {
       </Card>
 
       <Group title="救援服务">
+        <RowLink label="智能设备" icon="pulse" hint="手表 · AED · 车载" onPress={() => router.push('/devices')} />
         <RowLink label="志愿者中心" icon="shield" hint={user?.volunteer ? (user.volunteer.duty ? '值守中' : '已认证') : '未加入'} onPress={() => router.push('/volunteer')} />
         <RowLink label="救护员认证" icon="heart" hint={user?.volunteer ? (user.volunteer.pending ? '审核中' : '已认证') : '待申请'} onPress={() => router.push('/rescuer-apply')} />
         <RowLink label="培训报名" icon="training" hint="查看期次" onPress={() => router.push('/training')} />

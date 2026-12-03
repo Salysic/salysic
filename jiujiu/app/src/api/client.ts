@@ -110,8 +110,29 @@ export interface QuizAttempt {
 export interface AssistantScenario { id: string; icon: string; title: string; }
 export interface AssistantReply {
   question: string; matched: string | null; title?: string; category?: string; summary?: string;
-  steps?: string[]; warning?: string; reply?: string; suggestions: AssistantScenario[];
+  steps?: string[]; warning?: string; reply?: string; severity?: 'critical' | 'urgent' | 'info';
+  source?: 'ai' | 'kb'; aiEnabled?: boolean; suggestions: AssistantScenario[];
 }
+export interface SimulationItem { id: string; icon: string; title: string; difficulty: string; minutes: number; summary: string; }
+export interface SimulationTurn {
+  situation: string;
+  feedback: { verdict: 'good' | 'partial' | 'risky'; text: string } | null;
+  options: string[];
+  done: boolean;
+  score: number | null;
+  debrief: string[];
+}
+export interface DeviceItem {
+  id: string; placeId: string; place: string; type: string; typeLabel: string;
+  name: string; model: string; serialNo: string; status: string; statusLabel: string;
+  battery: number | null; ownerUserId: string | null; ownerName: string; refId: string | null;
+  meta: Record<string, any>; lastSeenAt: string | null; createdAt: string;
+  bindCode?: string | null; hasToken?: boolean; ingestToken?: string;
+  lastEvent?: { level: string; type: string; message: string; createdAt: string } | null;
+}
+export interface DeviceTelemetry { id: string; hr: number | null; spo2: number | null; lat: number | null; lng: number | null; battery: number | null; at: string; }
+export interface DeviceEvent { id: string; level: string; type: string; message: string; createdAt: string; }
+export interface DeviceDetail { device: DeviceItem; telemetry: DeviceTelemetry[]; events: DeviceEvent[]; linked: any; mine: boolean; }
 
 /* ---------------- 认证 ---------------- */
 export const api = {
@@ -212,8 +233,22 @@ export const api = {
   quizMine: () => apiFetch<{ items: { id: string; score: number; total: number; passed: boolean; createdAt: string }[] }>('/quiz/attempts/mine'),
 
   /* ---------------- 急救助手 ---------------- */
-  assistantScenarios: () => apiFetch<{ items: AssistantScenario[] }>('/assistant/scenarios'),
-  assistantAsk: (question: string) => apiFetch<AssistantReply>('/assistant/ask', { method: 'POST', body: { question } }),
+  assistantStatus: () => apiFetch<{ provider: string; model: string; enabled: boolean }>('/assistant/status'),
+  assistantScenarios: () => apiFetch<{ items: AssistantScenario[]; ai: { enabled: boolean; model: string } }>('/assistant/scenarios'),
+  assistantAsk: (question: string, history: { role: 'user' | 'bot'; text: string }[] = []) =>
+    apiFetch<AssistantReply>('/assistant/ask', { method: 'POST', body: { question, history } }),
+  simulations: () => apiFetch<{ items: SimulationItem[]; ai: { enabled: boolean } }>('/assistant/simulations'),
+  simulation: (id: string) => apiFetch<SimulationItem & { scene: string; goal: string }>(`/assistant/simulations/${id}`),
+  simulationStart: (id: string) => apiFetch<{ runId: string; source: string; turn: SimulationTurn; scenario: SimulationItem }>(`/assistant/simulations/${id}/start`, { method: 'POST' }),
+  simulationTurn: (id: string, runId: string, action: string) =>
+    apiFetch<{ runId: string; source: string; turn: SimulationTurn }>(`/assistant/simulations/${id}/turn`, { method: 'POST', body: { runId, action } }),
+
+  /* ---------------- 智能设备 ---------------- */
+  devices: () => apiFetch<{ mine: DeviceItem[]; shared: DeviceItem[] }>('/devices'),
+  deviceBind: (code: string) => apiFetch<{ device: DeviceItem }>('/devices/bind', { method: 'POST', body: { code } }),
+  device: (id: string) => apiFetch<DeviceDetail>(`/devices/${id}`),
+  deviceUnbind: (id: string) => apiFetch<{ unbound: boolean }>(`/devices/${id}/unbind`, { method: 'POST' }),
+  deviceTestAlert: (id: string) => apiFetch<{ eventId: string; status: string }>(`/devices/${id}/test-alert`, { method: 'POST' }),
 
   adminOverview: () => apiFetch<any>('/admin/overview'),
   adminAudit: () => apiFetch<{ items: any[] }>('/admin/audit')

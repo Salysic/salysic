@@ -11,6 +11,7 @@ const resources = require('./admin_resources');
 const incidentAdmin = require('./admin_incidents');
 const learningAdmin = require('./admin_learning');
 const rescuerAdmin = require('./admin_rescuer');
+const deviceAdmin = require('./admin_devices');
 const telephony = require('../telephony');
 
 const router = express.Router();
@@ -343,5 +344,6 @@ router.use(resources.router);
 router.use(incidentAdmin);
 router.use(learningAdmin);
 router.use(rescuerAdmin);
+router.use(deviceAdmin);
 
 module.exports = router;

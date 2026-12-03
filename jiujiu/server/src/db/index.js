@@ -281,6 +281,35 @@ function seedContent(d) {
     const add = d.prepare('INSERT INTO announcements (id,place_id,title,body,level,pinned,expires_at,created_at) VALUES (?,?,?,?,?,?,?,?)');
     rows.forEach((r) => add.run(r[0], r[1], r[2], r[3], r[4], r[5], r[6], ts));
   }
+
+  seedDevices(d, ts);
+}
+
+/* 智能设备示例：可穿戴、AED 物联网与车载终端各若干台，便于首次进入即有真实数据。 */
+function seedDevices(d, ts) {
+  const n = Number((d.prepare('SELECT COUNT(*) AS n FROM devices').get() || {}).n || 0);
+  if (n > 0) return;
+  const token = () => crypto.randomBytes(20).toString('hex');
+  const rows = [
+    ['d-watch-1', 'p-ty', 'wearable', '陈小满的智能手表', 'HUAWEI Watch D', 'SN-WD-2026-001', 'online', 76, 'u_citizen', null, token(), null, '{"hr":72,"spo2":98}'],
+    ['d-band-1', 'p-ty', 'wearable', '家庭备用健康手环', 'Mi Band 9 Pro', 'SN-MB-2026-088', 'offline', 54, null, 'JJ-DEMO-8888', token(), null, '{}'],
+    ['d-vol-1', 'p-ty', 'wearable', '张桂芳的急救手环', 'Xiaomi Watch S4', 'SN-XW-2026-012', 'online', 88, 'u_vol1', null, token(), null, '{"hr":68,"spo2":97}'],
+    ['d-aed-1', 'p-ty', 'aed', '党群服务中心 AED 网关', 'AED-IoT G2', 'SN-AED-1001', 'online', 87, null, 'JJ-AED1-0001', token(), 'v-aed-1', '{"signal":4}'],
+    ['d-aed-2', 'p-ty', 'aed', '塔元庄小学 AED 网关', 'AED-IoT G2', 'SN-AED-1002', 'alarm', 12, null, 'JJ-AED2-0002', token(), 'v-aed-2', '{"signal":2}'],
+    ['d-veh-1', 'p-ty', 'vehicle', '塔元庄 01 号车载终端', 'Rescue-T Box', 'SN-VEH-2001', 'online', 86, null, 'JJ-VEH1-0001', token(), 'v1', '{"signal":5,"firmware":"2.4.1"}']
+  ];
+  const add = d.prepare(`INSERT OR IGNORE INTO devices
+    (id,place_id,type,name,model,serial_no,status,battery,owner_user_id,bind_code,ingest_token,ref_id,meta_json,last_seen_at,created_at,updated_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
+  rows.forEach((r) => add.run(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11], r[12], ts, ts, ts));
+
+  const addTel = d.prepare('INSERT INTO device_telemetry (id,device_id,hr,spo2,lat,lng,battery,payload_json,at) VALUES (?,?,?,?,?,?,?,?,?)');
+  [[76, 98, 38.155013, 114.530996, 76], [74, 98, 38.155021, 114.531002, 76], [71, 97, 38.155033, 114.530988, 75]]
+    .forEach((t, i) => addTel.run('tel_seed_' + i, 'd-watch-1', t[0], t[1], t[2], t[3], t[4], '{}', new Date(Date.now() - i * 3600000).toISOString()));
+
+  const addEvent = d.prepare('INSERT INTO device_events (id,device_id,user_id,level,type,message,created_at) VALUES (?,?,?,?,?,?,?)');
+  addEvent.run('dev_ev_seed_1', 'd-aed-2', null, 'warning', 'battery', 'AED 网关电量偏低：12%，请尽快检查供电', ts);
+  addEvent.run('dev_ev_seed_2', 'd-watch-1', 'u_citizen', 'info', 'bind', '陈小满 绑定设备 陈小满的智能手表', ts);
 }
 
 module.exports = { init, get, hashPassword };

@@ -192,6 +192,110 @@ const SCENARIOS = [
 
 const SUGGESTIONS = SCENARIOS.map((s) => ({ id: s.id, icon: s.icon, title: s.title }));
 
+/* AI 情景体验剧本：模型可用时由大模型动态推进，不可用时按 script 回退。 */
+const SIMULATIONS = [
+  {
+    id: 'subway-cpr',
+    icon: '🚇',
+    title: '地铁站心脏骤停',
+    difficulty: '进阶',
+    minutes: 6,
+    summary: '早高峰站台，一名中年男性突然倒地，练习判断、呼救、CPR 与 AED 衔接。',
+    scene: '早高峰地铁站台，一名 50 岁男性突然倒地，周围乘客围拢但没人敢上前。你是最先到达他身边的人。',
+    goal: '在急救人员到达前完成现场安全评估、高质量胸外按压，并尽快使用 AED。',
+    opening: {
+      situation: '列车刚驶离，站台人流密集。男子仰面倒地，面色发绀，对呼喊没有反应。',
+      options: ['轻拍双肩并大声呼喊，判断意识与呼吸', '立刻扶他坐起来喂水', '先拍照发到群里求助']
+    },
+    script: [
+      { situation: '你拍打并呼喊他，没有任何反应；观察胸廓 10 秒，没有正常呼吸。', options: ['大声呼救并指定一人拨打 120、一人取 AED', '直接开始胸外按压', '掐人中等待他苏醒'], verdict: 'good', feedback: '判断意识与呼吸正确，接下来要立即呼救并分工取 AED。' },
+      { situation: '一名乘客拨打了 120，另一人跑去取 AED。患者仍无呼吸。', options: ['立即开始胸外按压，深度 5-6 厘米、频率 100-120 次/分', '先做 5 次人工呼吸再说', '把他翻成侧卧位'], verdict: 'good', feedback: '无正常呼吸应立即开始高质量胸外按压，尽量减少中断。' },
+      { situation: 'AED 送到，电极片已贴上，设备提示“建议除颤，请所有人离开患者”。', options: ['确认无人接触患者后按下放电键', '继续按压不管 AED', '把电极片撕下来重贴'], verdict: 'good', feedback: '除颤前必须确认无人接触患者，放电后立即恢复按压。' }
+    ]
+  },
+  {
+    id: 'restaurant-choking',
+    icon: '🍽️',
+    title: '餐厅气道梗阻',
+    difficulty: '入门',
+    minutes: 4,
+    summary: '邻桌客人突然捂住喉咙、说不出话，练习识别完全梗阻与海姆立克手法。',
+    scene: '午餐时间的餐厅，邻桌一位女士突然放下筷子，双手抓住喉咙，脸色涨红。',
+    goal: '快速识别完全气道梗阻，正确实施腹部冲击，并在失去反应时立即转为 CPR。',
+    opening: {
+      situation: '她无法说话，咳嗽没有声音，呼吸费力，同伴惊慌地问“要不要喝水”。',
+      options: ['询问“你能说话吗”，确认完全梗阻后立即施救', '先让她喝一大口水', '拍背让她自己咳出来']
+    },
+    script: [
+      { situation: '她摇头，完全说不出话，嘴唇开始发紫。', options: ['站到她身后，拳眼置于肚脐上方两横指，快速向上向内冲击', '用手指伸进嘴里盲目掏', '让她平躺等待'], verdict: 'good', feedback: '完全梗阻应立即腹部冲击，不能盲目掏取异物。' },
+      { situation: '连续冲击几次后异物仍未排出，她开始站立不稳。', options: ['继续腹部冲击并让人拨打 120', '停止施救怕弄伤她', '给她喝水冲下去'], verdict: 'good', feedback: '梗阻未解除前应持续冲击，同时呼叫专业救援。' },
+      { situation: '又一次冲击后，她剧烈咳嗽，异物排出，呼吸逐渐恢复。', options: ['安抚并建议就医检查', '确认没事就让她继续吃饭', '再冲击几次确保排干净'], verdict: 'good', feedback: '异物排出后仍需就医评估，避免残留或损伤。' }
+    ]
+  },
+  {
+    id: 'child-burn',
+    icon: '🍲',
+    title: '儿童烫伤',
+    difficulty: '入门',
+    minutes: 4,
+    summary: '孩子打翻热汤，前臂红肿起泡，练习降温、覆盖与送医判断。',
+    scene: '家庭聚餐时，6 岁孩子打翻了刚出锅的热汤，前臂和手背迅速发红。',
+    goal: '正确执行“冲、脱、泡、盖、送”，避免二次损伤与民间偏方。',
+    opening: {
+      situation: '孩子哭闹不止，前臂皮肤发红，局部开始出现小水泡，衣袖还贴在伤处。',
+      options: ['立即用流动冷水持续冲洗伤处', '涂牙膏或酱油止痛', '马上把水泡挑破']
+    },
+    script: [
+      { situation: '你开始用流动冷水冲洗，孩子仍然哭闹，但情绪稍微稳定。', options: ['继续冲洗 15-20 分钟，同时安抚孩子', '冲 1 分钟就停下来', '用冰块直接敷在皮肤上'], verdict: 'good', feedback: '流动冷水持续冲洗是核心，冰块直接接触可能造成冻伤。' },
+      { situation: '冲洗后红肿减轻，但衣袖与伤处粘连，水泡完整。', options: ['剪开周围衣物，不要强行撕脱，用干净纱布覆盖', '用力把衣袖扯下来', '把水泡全部挑破'], verdict: 'good', feedback: '粘连衣物不要强撕，覆盖干净敷料后尽快送医。' },
+      { situation: '家长问要不要送医院。烫伤面积约孩子两个手掌大小，涉及手背。', options: ['建议立即送医，由医生评估深度与处理', '在家观察一晚再说', '继续涂抹偏方'], verdict: 'good', feedback: '面积较大或涉及手部、关节时应及时就医。' }
+    ]
+  },
+  {
+    id: 'heatstroke-elder',
+    icon: '🌡️',
+    title: '高温中暑老人',
+    difficulty: '进阶',
+    minutes: 5,
+    summary: '午后小区花园，独居老人头晕乏力、皮肤滚烫，练习识别热射病与快速降温。',
+    scene: '盛夏午后，小区花园长椅上一位老人意识模糊，皮肤干热，旁边放着买菜车。',
+    goal: '识别热射病危险信号，快速降温并呼叫 120。',
+    opening: {
+      situation: '老人回答含糊，体温很高但不出汗，站不稳。室外温度 38℃。',
+      options: ['立即转移到阴凉处并拨打 120，同时开始物理降温', '先扶他走回家休息', '给他裹上外套防止受凉']
+    },
+    script: [
+      { situation: '你和路人把老人抬到树荫下，解开衣领，用湿毛巾擦拭颈部与腋下。', options: ['继续扇风降温并监测意识呼吸', '给他大量冰水猛灌', '让他独自坐着缓一缓'], verdict: 'good', feedback: '快速物理降温是关键，意识不清时不要强行喂水。' },
+      { situation: '老人意识更差，呼之反应微弱，皮肤依旧滚烫。', options: ['保持侧卧通畅气道，持续降温，等待 120', '掐人中并喂藿香正气水', '把他背起来跑去医院'], verdict: 'good', feedback: '热射病危及生命，应边降温边等待专业救援，避免搬动加重。' },
+      { situation: '救护车到达，急救人员接手。老人体温已略有下降。', options: ['向急救人员说明发病时间、降温措施与基础病史', '悄悄离开', '坚持自己送医院'], verdict: 'good', feedback: '清晰交接发病经过与已采取措施，能帮助后续救治。' }
+    ]
+  },
+  {
+    id: 'campus-fracture',
+    icon: '🏀',
+    title: '球场骨折处置',
+    difficulty: '入门',
+    minutes: 3,
+    summary: '篮球比赛落地扭伤，小腿明显畸形，练习制动固定与等待专业搬运。',
+    scene: '校园篮球场，一名学生抢篮板落地后倒地，抱着小腿痛苦呻吟。',
+    goal: '正确制动固定，避免二次损伤，并组织同学呼救。',
+    opening: {
+      situation: '小腿中段明显肿胀并轻度成角，学生不敢活动，脚趾颜色正常。',
+      options: ['让患者保持原位，就地固定并拨打 120', '帮他把腿拉直复位', '扶他站起来走一走试试']
+    },
+    script: [
+      { situation: '你阻止了同学搬动患者，用硬纸板和布条固定小腿，范围超过上下两个关节。', options: ['检查脚趾温度与颜色，持续观察', '把固定带绑得越紧越好', '让他自己活动脚踝'], verdict: 'good', feedback: '固定后要观察远端血液循环，绑扎不能过紧。' },
+      { situation: '患者疼痛有所缓解，但小腿肿胀加重，救护车还在路上。', options: ['保持制动，安抚患者，不要反复解开查看', '反复拆开固定检查', '给他揉搓肿胀处'], verdict: 'good', feedback: '反复拆开或揉搓会加重出血与损伤。' },
+      { situation: '急救人员到达，准备搬运。', options: ['说明受伤机制与已做的固定处理', '让同学直接抬上车', '坚持让他自己走上救护车'], verdict: 'good', feedback: '专业搬运并交接伤情，能减少二次伤害。' }
+    ]
+  }
+];
+
+const SIMULATION_LIST = SIMULATIONS.map((s) => ({
+  id: s.id, icon: s.icon, title: s.title, difficulty: s.difficulty, minutes: s.minutes, summary: s.summary
+}));
+
+
 /* 关键词匹配：命中关键词得分，标题命中加权；无命中时返回兜底指引。 */
 function ask(question) {
   const q = String(question || '').toLowerCase().trim();
@@ -224,4 +328,4 @@ function ask(question) {
   };
 }
 
-module.exports = { SCENARIOS, SUGGESTIONS, ask };
+module.exports = { SCENARIOS, SUGGESTIONS, ask, SIMULATIONS, SIMULATION_LIST };

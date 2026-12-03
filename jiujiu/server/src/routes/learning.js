@@ -201,21 +201,45 @@ router.get('/quiz/attempts/mine', authRequired, (req, res) => {
   });
 });
 
-/* ---------------- 急救助手 ---------------- */
-router.get('/assistant/scenarios', authRequired, (req, res) => {
-  res.json({ ok: true, data: { items: firstaid.SUGGESTIONS } });
+/* ---------------- 急救助手（DeepSeek + 本地知识库降级） ---------------- */
+const ai = require('../ai');
+
+router.get('/assistant/status', authRequired, (req, res) => {
+  res.json({ ok: true, data: ai.publicStatus() });
 });
 
-router.post('/assistant/ask', authRequired, (req, res) => {
-  const question = String((req.body || {}).question || '').trim();
+router.get('/assistant/scenarios', authRequired, (req, res) => {
+  res.json({ ok: true, data: { items: firstaid.SUGGESTIONS, ai: ai.publicStatus() } });
+});
+
+router.post('/assistant/ask', authRequired, async (req, res) => {
+  const b = req.body || {};
+  const question = String(b.question || '').trim();
   if (!question) return res.status(400).json({ ok: false, code: 'VALIDATION_FAILED', message: '请输入问题' });
   if (question.length > 300) return res.status(400).json({ ok: false, code: 'VALIDATION_FAILED', message: '问题过长' });
-  const reply = firstaid.ask(question);
+
+  const history = Array.isArray(b.history) ? b.history.slice(-6) : [];
+  let source = 'kb';
+  let reply = null;
+  if (ai.isEnabled()) {
+    reply = await ai.askFirstAid(question, history);
+    if (reply) source = 'ai';
+  }
+  if (!reply) {
+    reply = firstaid.ask(question);
+  } else {
+    const followups = Array.isArray(reply.followups) ? reply.followups : [];
+    delete reply.followups;
+    reply.suggestions = followups.length
+      ? followups.map((t, i) => ({ id: 'fu-' + i, icon: '💬', title: t }))
+      : firstaid.SUGGESTIONS.slice(0, 6);
+    if (!reply.reply) reply.reply = reply.summary || '请按上面的步骤进行现场处置，并尽快联系 120。';
+  }
   try {
     db.get().prepare('INSERT INTO assistant_logs (id,user_id,question,matched,created_at) VALUES (?,?,?,?,?)')
       .run(id('ask'), req.user.id, question.slice(0, 300), reply.matched || null, now());
   } catch (e) { /* 记录失败不影响回答 */ }
-  res.json({ ok: true, data: Object.assign({ question }, reply) });
+  res.json({ ok: true, data: Object.assign({ question, source, aiEnabled: ai.isEnabled() }, reply) });
 });
 
 router.get('/assistant/scenarios/:id', authRequired, (req, res) => {
@@ -223,5 +247,124 @@ router.get('/assistant/scenarios/:id', authRequired, (req, res) => {
   if (!s) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: '未找到该场景' });
   res.json({ ok: true, data: { id: s.id, icon: s.icon, title: s.title, category: s.category, summary: s.summary, steps: s.steps, warning: s.warning, suggestions: firstaid.SUGGESTIONS.filter((x) => x.id !== s.id) } });
 });
+
+/* ---------------- AI 情景体验 ---------------- */
+function simById(simId) {
+  return firstaid.SIMULATIONS.find((s) => s.id === simId);
+}
+function simList() {
+  return firstaid.SIMULATION_LIST;
+}
+function runView(row) {
+  const tpl = simById(row.scenario_id);
+  return {
+    id: row.id, scenarioId: row.scenario_id,
+    scenario: tpl ? firstaid.SIMULATION_LIST.find((s) => s.id === tpl.id) : null,
+    status: row.status, score: row.score, createdAt: row.created_at, endedAt: row.ended_at,
+    transcript: JSON.parse(row.turns_json || '[]')
+  };
+}
+
+router.get('/assistant/simulations', authRequired, (req, res) => {
+  res.json({ ok: true, data: { items: simList(), ai: ai.publicStatus() } });
+});
+
+router.get('/assistant/simulations/runs/mine', authRequired, (req, res) => {
+  const rows = db.get().prepare('SELECT * FROM simulation_runs WHERE user_id = ? ORDER BY created_at DESC LIMIT 10').all(req.user.id);
+  res.json({ ok: true, data: { items: rows.map(runView) } });
+});
+
+router.get('/assistant/simulations/:id', authRequired, (req, res) => {
+  const s = simById(req.params.id);
+  if (!s) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: '未找到该情景' });
+  res.json({
+    ok: true,
+    data: {
+      id: s.id, icon: s.icon, title: s.title, difficulty: s.difficulty, minutes: s.minutes,
+      summary: s.summary, scene: s.scene, goal: s.goal, ai: ai.publicStatus()
+    }
+  });
+});
+
+function fallbackTurn(tpl, actionIndex) {
+  const script = tpl.script || [];
+  const step = script[Math.min(actionIndex, Math.max(0, script.length - 1))];
+  const done = actionIndex >= script.length - 1;
+  return {
+    situation: step.situation,
+    feedback: step.feedback ? { verdict: step.verdict || 'good', text: step.feedback } : null,
+    options: done ? [] : step.options,
+    done,
+    score: done ? 82 : null,
+    debrief: done ? [
+      '判断意识与呼吸永远是第一步，呼救与取 AED 可以同时进行。',
+      '任何操作前先确认现场安全，避免施救者受伤。',
+      '不轻信偏方，危急情况以拨打 120 和专业救援为准。'
+    ] : []
+  };
+}
+
+router.post('/assistant/simulations/:id/start', authRequired, async (req, res) => {
+  const tpl = simById(req.params.id);
+  if (!tpl) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: '未找到该情景' });
+  let turn = null;
+  let source = 'kb';
+  if (ai.isEnabled()) {
+    turn = await ai.simulationTurn(tpl, [], '');
+    if (turn) source = 'ai';
+  }
+  if (!turn) {
+    turn = { situation: tpl.opening.situation, feedback: null, options: tpl.opening.options, done: false, score: null, debrief: [] };
+  }
+  const runId = id('sim');
+  const transcript = [{ role: 'coach', text: turn.situation || tpl.opening.situation }];
+  db.get().prepare('INSERT INTO simulation_runs (id,user_id,scenario_id,status,score,turns_json,created_at) VALUES (?,?,?,?,?,?,?)')
+    .run(runId, req.user.id, tpl.id, 'running', null, JSON.stringify(transcript), now());
+  res.status(201).json({
+    ok: true,
+    data: { runId, source, turn, scenario: firstaid.SIMULATION_LIST.find((s) => s.id === tpl.id) }
+  });
+});
+
+router.post('/assistant/simulations/:id/turn', authRequired, async (req, res) => {
+  const tpl = simById(req.params.id);
+  if (!tpl) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: '未找到该情景' });
+  const b = req.body || {};
+  const action = String(b.action || '').trim();
+  if (!action) return res.status(400).json({ ok: false, code: 'VALIDATION_FAILED', message: '请输入你的处置动作' });
+  if (action.length > 200) return res.status(400).json({ ok: false, code: 'VALIDATION_FAILED', message: '动作描述过长' });
+  const run = db.get().prepare('SELECT * FROM simulation_runs WHERE id = ? AND user_id = ?').get(String(b.runId || ''), req.user.id);
+  if (!run) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: '演练不存在或已结束' });
+  if (run.status !== 'running') return res.status(409).json({ ok: false, code: 'ALREADY_DONE', message: '本次演练已结束' });
+
+  const transcript = JSON.parse(run.turns_json || '[]');
+  transcript.push({ role: 'user', text: action });
+  const actionIndex = transcript.filter((t) => t.role === 'user').length - 1;
+
+  let turn = null;
+  let source = 'kb';
+  if (ai.isEnabled()) {
+    turn = await ai.simulationTurn(tpl, transcript, action);
+    if (turn) source = 'ai';
+  }
+  if (!turn) {
+    turn = fallbackTurn(tpl, Math.max(0, actionIndex));
+    source = 'kb';
+  }
+  if (!turn.situation) turn.situation = '现场情况继续变化，急救人员正在赶来。';
+  if (!turn.done && !turn.options.length) {
+    turn.options = ['继续按急救流程处置并观察患者反应', '再次检查患者意识与呼吸', '让人催促 120 并准备好接应'];
+  }
+  if (turn.done) {
+    transcript.push({ role: 'coach', text: '演练结束：' + (turn.debrief[0] || '已完成本次情景演练。'), done: true });
+  } else {
+    transcript.push({ role: 'coach', text: turn.situation });
+  }
+  if (turn.feedback) transcript.push({ role: 'coach', text: '【点评】' + turn.feedback.text, feedback: turn.feedback.verdict });
+  db.get().prepare('UPDATE simulation_runs SET status=?, score=?, turns_json=?, ended_at=? WHERE id=?')
+    .run(turn.done ? 'completed' : 'running', turn.done ? turn.score : null, JSON.stringify(transcript), turn.done ? now() : null, run.id);
+  res.json({ ok: true, data: { runId: run.id, source, turn } });
+});
+
 
 module.exports = router;

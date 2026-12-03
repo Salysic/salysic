@@ -10,7 +10,7 @@ import { palette, spacing, tints } from '../../theme';
 const SERVICES: { title: string; desc: string; icon: IconName; route: string; tint: keyof typeof tints }[] = [
   { title: '培训报名', desc: '线下急救培训期次与报名记录', icon: 'training', route: '/training', tint: 'amber' },
   { title: '急救知识考核', desc: '随机抽题自测，检验掌握情况', icon: 'quiz', route: '/quiz', tint: 'violet' },
-  { title: '急救助手', desc: '12 类常见急症的现场处置指引', icon: 'assistant', route: '/assistant', tint: 'teal' }
+  { title: '急救助手', desc: 'AI 问诊与沉浸式情景演练', icon: 'assistant', route: '/assistant', tint: 'teal' }
 ];
 
 export default function Learn() {

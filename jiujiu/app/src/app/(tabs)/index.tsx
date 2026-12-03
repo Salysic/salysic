@@ -21,7 +21,7 @@ const QUICK: { label: string; icon: IconName; route: string; tint: keyof typeof 
   { label: '健康档案', icon: 'health', route: '/health', tint: 'green' },
   { label: '紧急联系人', icon: 'contacts', route: '/contacts', tint: 'blue' },
   { label: '培训报名', icon: 'training', route: '/training', tint: 'amber' },
-  { label: '急救考核', icon: 'quiz', route: '/quiz', tint: 'violet' },
+  { label: '智能设备', icon: 'pulse', route: '/devices', tint: 'violet' },
   { label: '急救助手', icon: 'assistant', route: '/assistant', tint: 'teal' }
 ];
 
@@ -247,6 +247,26 @@ export default function Home() {
           <Txt variant="bold" style={{ fontSize: 16 }}>快速守护</Txt>
           <Txt variant="caption" style={{ color: palette.muted }}>常用功能</Txt>
         </Row>
+
+        <Pressable onPress={() => router.push('/assistant')} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+          <View style={styles.aiCard}>
+            <View style={{ flex: 1 }}>
+              <Txt style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>AI 急救助手</Txt>
+              <Txt style={{ color: '#9AA0AC', fontSize: 11.5, marginTop: 4 }}>描述现场 · 分步指导 · 情景演练</Txt>
+              <View style={{ flexDirection: 'row', marginTop: spacing.sm }}>
+                {['AI 问诊', '情景体验'].map((t) => (
+                  <View key={t} style={styles.aiTag}>
+                    <Txt style={{ color: '#FFB4AD', fontSize: 10, fontWeight: '700' }}>{t}</Txt>
+                  </View>
+                ))}
+              </View>
+            </View>
+            <View style={styles.aiOrb}>
+              <Icon name="pulse" size={26} color="#FFFFFF" strokeWidth={2.2} />
+            </View>
+          </View>
+        </Pressable>
+
         <View style={styles.grid}>
           {QUICK.map((q) => {
             const t = tints[q.tint];
@@ -403,5 +423,27 @@ const styles = StyleSheet.create({
   tileIcon: {
     width: 38, height: 38, borderRadius: 12,
     alignItems: 'center', justifyContent: 'center'
+  },
+  aiCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: palette.night,
+    borderRadius: 18,
+    padding: 16,
+    marginBottom: spacing.md,
+    overflow: 'hidden'
+  },
+  aiOrb: {
+    width: 54, height: 54, borderRadius: 27,
+    backgroundColor: palette.primary,
+    alignItems: 'center', justifyContent: 'center',
+    shadowColor: palette.primary, shadowOpacity: 0.4, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6
+  },
+  aiTag: {
+    backgroundColor: 'rgba(240,68,56,0.16)',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    marginRight: 6
   }
 });
