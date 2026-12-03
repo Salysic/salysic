@@ -16,6 +16,8 @@ const MODULES = [
   { code: 'user', name: '用户管理' },
   { code: 'role', name: '角色权限' },
   { code: 'notification', name: '通知中心' },
+  { code: 'training', name: '培训管理' },
+  { code: 'content', name: '内容运营' },
   { code: 'audit', name: '审计日志' },
   { code: 'setting', name: '系统设置' }
 ];
@@ -45,6 +47,11 @@ const PERMISSIONS = [
   ['role.manage', 'role', '管理角色', '创建自定义角色并配置权限'],
   ['notification.view', 'notification', '查看通知', '查看站内通知'],
   ['notification.send', 'notification', '发送通知', '向指定辖区或角色发送通知'],
+  ['training.view', 'training', '查看培训', '查看培训期次、名额与报名名单'],
+  ['training.manage', 'training', '管理培训', '新增/编辑/结束培训期次，审核报名与结业'],
+  ['announcement.manage', 'content', '管理公告', '发布与下线首页公告'],
+  ['quiz.view', 'content', '查看考核', '查看题库与用户考核成绩'],
+  ['quiz.manage', 'content', '管理题库', '新增、编辑、删除急救考核题目'],
   ['audit.view', 'audit', '查看审计日志', '查询管理操作留痕'],
   ['setting.manage', 'setting', '系统设置', '配置地图、协议与数据维护']
 ];
@@ -66,12 +73,13 @@ const ROLE_DEFAULTS = {
     'dashboard.view', 'incident.view', 'incident.dispatch', 'incident.close', 'incident.export',
     'vehicle.view', 'vehicle.command', 'vehicle.edit', 'volunteer.view', 'volunteer.verify', 'volunteer.edit',
     'task.view', 'task.manage', 'aed.view', 'aed.inspect', 'aed.edit', 'place.view',
-    'user.view', 'user.manage', 'notification.view', 'notification.send', 'audit.view'
+    'user.view', 'user.manage', 'notification.view', 'notification.send', 'audit.view',
+    'training.view', 'training.manage', 'announcement.manage', 'quiz.view'
   ],
   dispatcher: [
     'dashboard.view', 'incident.view', 'incident.dispatch', 'incident.close',
     'vehicle.view', 'vehicle.command', 'volunteer.view', 'task.view', 'aed.view',
-    'notification.view'
+    'notification.view', 'training.view'
   ],
   citizen: [],
   volunteer: []

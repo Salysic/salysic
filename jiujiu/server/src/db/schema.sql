@@ -329,8 +329,82 @@ CREATE TABLE IF NOT EXISTS vehicle_positions (
   created_at TEXT NOT NULL
 );
 
+-- 培训报名：期次与报名记录
+CREATE TABLE IF NOT EXISTS training_sessions (
+  id TEXT PRIMARY KEY,
+  place_id TEXT,
+  title TEXT NOT NULL,
+  category TEXT,
+  description TEXT,
+  teacher TEXT,
+  location TEXT,
+  starts_at TEXT,
+  ends_at TEXT,
+  signup_deadline TEXT,
+  quota INTEGER NOT NULL DEFAULT 30,
+  status TEXT NOT NULL DEFAULT 'open',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS training_enrollments (
+  id TEXT PRIMARY KEY,
+  session_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'enrolled',
+  enrolled_at TEXT NOT NULL,
+  completed_at TEXT,
+  note TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_training_enrollment ON training_enrollments (session_id, user_id);
+
+-- 急救知识题库与考核记录
+CREATE TABLE IF NOT EXISTS quiz_questions (
+  id TEXT PRIMARY KEY,
+  category TEXT,
+  question TEXT NOT NULL,
+  options_json TEXT NOT NULL,
+  answer_index INTEGER NOT NULL,
+  explanation TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS quiz_attempts (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  score INTEGER NOT NULL,
+  total INTEGER NOT NULL,
+  passed INTEGER NOT NULL,
+  detail_json TEXT,
+  created_at TEXT NOT NULL
+);
+
+-- 首页公告
+CREATE TABLE IF NOT EXISTS announcements (
+  id TEXT PRIMARY KEY,
+  place_id TEXT,
+  title TEXT NOT NULL,
+  body TEXT,
+  level TEXT NOT NULL DEFAULT 'info',
+  pinned INTEGER NOT NULL DEFAULT 0,
+  expires_at TEXT,
+  created_at TEXT NOT NULL
+);
+
+-- 急救助手问答记录（便于后台了解高频问题）
+CREATE TABLE IF NOT EXISTS assistant_logs (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  question TEXT NOT NULL,
+  matched TEXT,
+  created_at TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications (user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_notifications_place ON notifications (place_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs (created_at);
 CREATE INDEX IF NOT EXISTS idx_incidents_place ON incidents (place_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_positions_vehicle ON vehicle_positions (vehicle_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_training_sessions_deadline ON training_sessions (signup_deadline);
+CREATE INDEX IF NOT EXISTS idx_training_enroll_user ON training_enrollments (user_id, enrolled_at);
+CREATE INDEX IF NOT EXISTS idx_quiz_attempts_user ON quiz_attempts (user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_announcements_created ON announcements (created_at);

@@ -63,6 +63,8 @@
       normal: ['正常', 'ok'], pending: ['待巡检', 'wait'], fault: ['故障', 'bad'],
       open: ['可报名', 'ok'], accepted: ['已接单', 'info'], checked_in: ['已签到', 'info'],
       completed: ['已完成', 'ok'], approved: ['已通过', 'ok'],
+      enrolled: ['已报名', 'info'], cancelled: ['已取消', 'mute'], closed: ['已截止', 'mute'],
+      finished: ['已结束', 'mute'],
       critical: ['紧急', 'bad'], warning: ['预警', 'wait'], success: ['完成', 'ok'], info: ['通知', 'info'], mute: ['一般', 'mute']
     };
     const v = map[status] || [status || '—', 'mute'];
@@ -167,6 +169,10 @@
       { key: 'tasks', label: '服务任务', icon: '▦', perm: 'task.view' },
       { key: 'aeds', label: 'AED 设备', icon: '❤', perm: 'aed.view' }
     ] },
+    { group: '培训与内容', items: [
+      { key: 'training', label: '培训管理', icon: '▤', perm: 'training.view' },
+      { key: 'content', label: '内容运营', icon: '✎', perm: 'announcement.manage' }
+    ] },
     { group: '组织与权限', items: [
       { key: 'places', label: '组织架构', icon: '⌂', perm: 'place.view' },
       { key: 'users', label: '用户管理', icon: '♚', perm: 'user.view' },
@@ -199,6 +205,8 @@
     volunteers: ['志愿者管理', '资质审核、等级与值守状态'],
     tasks: ['服务任务', '任务发布、报名、签到与服务时长'],
     aeds: ['AED 设备', '设备档案、巡检与耗材效期'],
+    training: ['培训管理', '培训期次、名额与报名名单'],
+    content: ['内容运营', '首页公告、急救题库与考核成绩'],
     places: ['组织架构', '多级辖区与资源归属'],
     users: ['用户管理', '账号、角色与数据范围'],
     roles: ['角色权限', '角色与权限点矩阵，支持自定义角色'],
@@ -378,12 +386,30 @@
     window._AMapSecurityConfig = { securityJsCode: securityCode || '' };
     state.amapPromise = new Promise((resolve, reject) => {
       const s = document.createElement('script');
-      s.src = 'https://webapi.amap.com/maps?v=2.0&key=' + encodeURIComponent(key) + '&plugin=AMap.Scale,AMap.ToolBar';
+      s.src = 'https://webapi.amap.com/maps?v=2.0&key=' + encodeURIComponent(key) + '&plugin=AMap.Scale,AMap.ToolBar,AMap.Geocoder';
       s.onload = () => resolve(window.AMap);
       s.onerror = () => { state.amapPromise = null; reject(new Error('高德地图脚本加载失败，请检查 Key、安全密钥与域名白名单')); };
       document.head.appendChild(s);
     });
     return state.amapPromise;
+  }
+
+  async function geocodeAddress(address, city) {
+    if (!address) throw new Error('请先填写地址或区域');
+    const cfg = await api('/admin/map-config');
+    if (!cfg.key) throw new Error('请先在系统设置中配置高德地图 Key');
+    const AMap = await loadAMap(cfg.key, cfg.securityCode);
+    return new Promise((resolve, reject) => {
+      const geocoder = new AMap.Geocoder({ city: city || '石家庄' });
+      geocoder.getLocation(address, (status, result) => {
+        if (status === 'complete' && result.geocodes && result.geocodes.length) {
+          const g = result.geocodes[0];
+          resolve({ lat: Number(g.location.lat), lng: Number(g.location.lng), formatted: g.formattedAddress });
+        } else {
+          reject(new Error('未找到该地址的坐标，请补充更精确的地址'));
+        }
+      });
+    });
   }
 
   function pinSvg(color) {
@@ -597,7 +623,8 @@
       field('续航 km', '<input id="vRange" type="number" min="0" value="' + esc(item.range || 0) + '" />') +
       field('纬度', '<input id="vLat" type="number" step="0.000001" value="' + esc(item.lat === null || item.lat === undefined ? '' : item.lat) + '" />') +
       field('经度', '<input id="vLng" type="number" step="0.000001" value="' + esc(item.lng === null || item.lng === undefined ? '' : item.lng) + '" />') +
-      '<div class="full">' + field('巡逻区域', '<input id="vZone" value="' + esc(item.zone || '') + '" />') + '</div>' +
+      '<div class="full">' + field('巡逻区域', '<input id="vZone" value="' + esc(item.zone || '') + '" />') +
+      '<button class="ghost" id="vGeo" style="margin-top:7px;width:100%">按区域解析坐标</button></div>' +
       '<div class="full"><label class="subtle">随车物资</label><div class="checks" style="margin-top:6px">' +
         [['aed', 'AED'], ['oxygen', '氧气瓶'], ['bandage', '止血包'], ['stretcher', '担架'], ['kit', '急救药箱']].map(([k, label]) =>
           '<label>' + label + ' <input style="width:64px;height:32px;border-radius:7px;border:1px solid #232C3A;background:#0D141D;color:#E9EEF6;padding:0 8px" id="vSup_' + k + '" type="number" min="0" value="' + esc(s[k] || 0) + '" /></label>'
@@ -619,6 +646,16 @@
         if (isNew) await api('/admin/vehicles', { method: 'POST', body: payload });
         else await api('/admin/vehicles/' + encodeURIComponent(v.id), { method: 'PUT', body: payload });
         toast('已保存'); closeModal(); renderVehicles();
+      } catch (e) { toast(e.message); }
+    };
+    $('#vGeo').onclick = async () => {
+      try {
+        const place = placeName($('#vPlace').value);
+        const zone = $('#vZone').value.trim();
+        const r = await geocodeAddress((place ? place + ' ' : '') + zone, '石家庄');
+        $('#vLat').value = r.lat;
+        $('#vLng').value = r.lng;
+        toast('已解析：' + r.formatted);
       } catch (e) { toast(e.message); }
     };
   }
@@ -796,7 +833,8 @@
       field('管理员', '<input id="aManager" value="' + esc(item.manager || '') + '" />') +
       field('纬度', '<input id="aLat" type="number" step="0.000001" value="' + esc(item.location.lat || '') + '" />') +
       field('经度', '<input id="aLng" type="number" step="0.000001" value="' + esc(item.location.lng || '') + '" />') +
-      '<div class="full">' + field('详细地址', '<input id="aAddress" value="' + esc(item.address || '') + '" />') + '</div>' +
+      '<div class="full">' + field('详细地址', '<input id="aAddress" value="' + esc(item.address || '') + '" />') +
+      '<button class="ghost" id="aGeo" style="margin-top:7px;width:100%">按地址解析坐标</button></div>' +
       '<div class="full">' + field('可取用时间', '<input id="aHours" value="' + esc(item.hours || '') + '" />') + '</div></div>',
       '<button class="ghost" data-act="modal-close">取消</button><button class="primary" id="aSave">保存</button>');
     $('#aSave').onclick = async () => {
@@ -811,6 +849,16 @@
         if (isNew) await api('/admin/aeds', { method: 'POST', body: payload });
         else await api('/admin/aeds/' + encodeURIComponent(a.id), { method: 'PUT', body: payload });
         toast('已保存'); closeModal(); renderAeds();
+      } catch (e) { toast(e.message); }
+    };
+    $('#aGeo').onclick = async () => {
+      try {
+        const place = placeName($('#aPlace').value);
+        const address = $('#aAddress').value.trim();
+        const r = await geocodeAddress((place ? place + ' ' : '') + address, '石家庄');
+        $('#aLat').value = r.lat;
+        $('#aLng').value = r.lng;
+        toast('已解析：' + r.formatted);
       } catch (e) { toast(e.message); }
     };
   }
@@ -840,6 +888,179 @@
     openModal('巡检记录 · ' + a.name,
       '<table><thead><tr><th>时间</th><th>结果</th><th>检查项</th><th>巡检人</th></tr></thead><tbody>' + rows + '</tbody></table>',
       '<button class="ghost" data-act="modal-close">关闭</button>', true);
+  }
+
+  /* ---------------- 培训管理 ---------------- */
+  function dtLocal(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    const p = (n) => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  async function renderTraining() {
+    await getPlaces();
+    const d = await api('/admin/training/sessions');
+    const rows = d.items.length ? d.items.map((s) => {
+      const ops = ['<button class="act" data-act="training-enrollments" data-id="' + esc(s.id) + '">名单</button>'];
+      if (has('training.manage')) {
+        ops.push('<button class="act" data-act="training-edit" data-id="' + esc(s.id) + '">编辑</button>');
+        ops.push('<button class="act danger" data-act="training-delete" data-id="' + esc(s.id) + '">删除</button>');
+      }
+      return '<tr><td><b>' + esc(s.title) + '</b><span class="sub">' + esc(s.category || '') + ' · ' + esc(s.teacher || '') + '</span></td>' +
+        '<td>' + esc(s.place) + '</td>' +
+        '<td class="sub">' + esc(fmt(s.startsAt)) + '<br/>截止 ' + esc(fmt(s.signupDeadline)) + '</td>' +
+        '<td>' + s.enrolled + ' / ' + s.quota + '<span class="sub">结业 ' + s.completed + '</span></td>' +
+        '<td>' + pill(s.status) + '</td><td>' + ops.join('') + '</td></tr>';
+    }).join('') : '<tr><td colspan="6" class="empty">暂无培训期次</td></tr>';
+    view().innerHTML = '<div class="card"><div class="toolbar"><span class="subtle">共 ' + d.items.length + ' 个期次</span>' +
+      '<div class="spacer"></div>' +
+      (has('training.manage') ? '<button class="primary" data-act="training-add">新增培训</button>' : '') +
+      '</div><table><thead><tr><th>培训</th><th>辖区</th><th>时间</th><th>报名 / 名额</th><th>状态</th><th>操作</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+
+  function trainingModal(s) {
+    const isNew = !s;
+    const item = s || { title: '', placeId: '', category: '基础急救', description: '', teacher: '', location: '', startsAt: '', endsAt: '', signupDeadline: '', quota: 30, status: 'open' };
+    openModal(isNew ? '新增培训期次' : '编辑培训期次',
+      '<div class="form-grid">' +
+      field('培训名称', '<input id="tTitle" value="' + esc(item.title) + '" />') +
+      field('所属辖区', '<select id="tPlace"><option value="">全平台</option>' + placeOptions(item.placeId, false) + '</select>') +
+      field('类别', '<input id="tCategory" value="' + esc(item.category || '') + '" />') +
+      field('讲师', '<input id="tTeacher" value="' + esc(item.teacher || '') + '" />') +
+      field('开始时间', '<input id="tStart" type="datetime-local" value="' + esc(dtLocal(item.startsAt)) + '" />') +
+      field('结束时间', '<input id="tEnd" type="datetime-local" value="' + esc(dtLocal(item.endsAt)) + '" />') +
+      field('报名截止', '<input id="tDeadline" type="datetime-local" value="' + esc(dtLocal(item.signupDeadline)) + '" />') +
+      field('名额', '<input id="tQuota" type="number" min="1" value="' + esc(item.quota) + '" />') +
+      field('地点', '<input id="tLocation" value="' + esc(item.location || '') + '" />') +
+      field('状态', '<select id="tStatus">' + options([{ value: 'open', label: '报名中' }, { value: 'closed', label: '已截止' }, { value: 'finished', label: '已结束' }], item.status) + '</select>') +
+      '<div class="full">' + field('培训简介', '<textarea id="tDesc" style="min-height:80px">' + esc(item.description || '') + '</textarea>') + '</div>' +
+      '</div>',
+      '<button class="ghost" data-act="modal-close">取消</button><button class="primary" id="tSave">保存</button>');
+    $('#tSave').onclick = async () => {
+      const payload = {
+        title: $('#tTitle').value.trim(), placeId: $('#tPlace').value || null,
+        category: $('#tCategory').value.trim(), teacher: $('#tTeacher').value.trim(),
+        location: $('#tLocation').value.trim(), description: $('#tDesc').value.trim(),
+        startsAt: $('#tStart').value || null, endsAt: $('#tEnd').value || null,
+        signupDeadline: $('#tDeadline').value || null, quota: Number($('#tQuota').value) || 30,
+        status: $('#tStatus').value
+      };
+      if (!payload.title) { toast('请填写培训名称'); return; }
+      try {
+        if (isNew) await api('/admin/training/sessions', { method: 'POST', body: payload });
+        else await api('/admin/training/sessions/' + encodeURIComponent(s.id), { method: 'PUT', body: payload });
+        toast('已保存'); closeModal(); renderTraining();
+      } catch (e) { toast(e.message); }
+    };
+  }
+
+  async function trainingEnrollments(s) {
+    const d = await api('/admin/training/sessions/' + encodeURIComponent(s.id) + '/enrollments');
+    const rows = d.items.length ? d.items.map((e) => {
+      const ops = has('training.manage') && e.status !== 'completed'
+        ? '<button class="act" data-act="training-complete" data-id="' + esc(e.id) + '">标记结业</button>' : '—';
+      return '<tr><td><b>' + esc(e.name) + '</b><span class="sub">' + esc(e.phone || e.email || '') + '</span></td>' +
+        '<td>' + pill(e.status) + '</td><td>' + fmt(e.enrolledAt, true) + '</td><td>' + ops + '</td></tr>';
+    }).join('') : '<tr><td colspan="4" class="empty">暂无报名</td></tr>';
+    openModal('报名名单 · ' + s.title,
+      '<table><thead><tr><th>学员</th><th>状态</th><th>报名时间</th><th>操作</th></tr></thead><tbody>' + rows + '</tbody></table>',
+      '<button class="ghost" data-act="modal-close">关闭</button>', true);
+  }
+
+  /* ---------------- 内容运营：公告 / 题库 / 成绩 ---------------- */
+  async function renderContent() {
+    await getPlaces();
+    const [ann, quiz, attempts] = await Promise.all([
+      has('announcement.manage') ? api('/admin/announcements') : Promise.resolve({ items: [] }),
+      has('quiz.view') ? api('/admin/quiz/questions') : Promise.resolve({ items: [] }),
+      has('quiz.view') ? api('/admin/quiz/attempts') : Promise.resolve({ items: [] })
+    ]);
+    const annRows = ann.items.length ? ann.items.map((a) =>
+      '<tr><td><b>' + esc(a.title) + '</b><span class="sub">' + esc(a.place) + (a.pinned ? ' · 置顶' : '') + '</span></td>' +
+      '<td>' + pill(a.level) + '</td><td>' + fmt(a.createdAt, true) + '</td>' +
+      '<td><button class="act" data-act="ann-edit" data-id="' + esc(a.id) + '">编辑</button><button class="act danger" data-act="ann-delete" data-id="' + esc(a.id) + '">删除</button></td></tr>'
+    ).join('') : '<tr><td colspan="4" class="empty">暂无公告</td></tr>';
+    const quizRows = quiz.items.length ? quiz.items.map((q) =>
+      '<tr><td><b>' + esc(q.question) + '</b><span class="sub">' + esc(q.category || '') + '</span></td>' +
+      '<td class="sub">' + esc((q.options || []).join(' / ')) + '</td>' +
+      '<td>' + String.fromCharCode(65 + q.answerIndex) + '</td>' +
+      '<td><button class="act" data-act="quiz-edit" data-id="' + esc(q.id) + '">编辑</button><button class="act danger" data-act="quiz-delete" data-id="' + esc(q.id) + '">删除</button></td></tr>'
+    ).join('') : '<tr><td colspan="4" class="empty">暂无题目</td></tr>';
+    const attRows = attempts.items.length ? attempts.items.slice(0, 20).map((a) =>
+      '<tr><td>' + esc(a.name) + '<span class="sub">' + esc(a.phone || '') + '</span></td>' +
+      '<td>' + a.score + ' / ' + a.total + '</td><td>' + pill(a.passed ? 'approved' : 'rejected') + '</td><td>' + fmt(a.createdAt, true) + '</td></tr>'
+    ).join('') : '<tr><td colspan="4" class="empty">暂无考核记录</td></tr>';
+    view().innerHTML =
+      '<div class="card"><div class="card-head"><h2>首页公告</h2>' +
+        (has('announcement.manage') ? '<button class="primary" data-act="ann-add">发布公告</button>' : '') +
+      '</div><table><thead><tr><th>公告</th><th>级别</th><th>发布时间</th><th>操作</th></tr></thead><tbody>' + annRows + '</tbody></table></div>' +
+      '<div class="card" style="margin-top:14px"><div class="card-head"><h2>急救题库</h2>' +
+        (has('quiz.manage') ? '<button class="primary" data-act="quiz-add">新增题目</button>' : '') +
+      '</div><table><thead><tr><th>题目</th><th>选项</th><th>答案</th><th>操作</th></tr></thead><tbody>' + quizRows + '</tbody></table></div>' +
+      '<div class="card" style="margin-top:14px"><div class="card-head"><h2>最近考核成绩</h2><span>最多显示 20 条</span></div>' +
+        '<table><thead><tr><th>用户</th><th>得分</th><th>结果</th><th>时间</th></tr></thead><tbody>' + attRows + '</tbody></table></div>';
+  }
+
+  function announcementModal(a) {
+    const isNew = !a;
+    const item = a || { title: '', body: '', level: 'info', pinned: false, placeId: '', expiresAt: '' };
+    openModal(isNew ? '发布公告' : '编辑公告',
+      '<div class="form-grid">' +
+      field('标题', '<input id="anTitle" value="' + esc(item.title) + '" />') +
+      field('级别', '<select id="anLevel">' + options([{ value: 'info', label: '通知' }, { value: 'success', label: '完成' }, { value: 'warning', label: '预警' }, { value: 'critical', label: '紧急' }], item.level) + '</select>') +
+      field('辖区', '<select id="anPlace"><option value="">全平台</option>' + placeOptions(item.placeId, false) + '</select>') +
+      field('过期时间', '<input id="anExpire" type="date" value="' + esc((item.expiresAt || '').slice(0, 10)) + '" />') +
+      '<div class="full checks"><label><input type="checkbox" id="anPinned"' + (item.pinned ? ' checked' : '') + '/> 置顶显示</label></div>' +
+      '<div class="full">' + field('正文', '<textarea id="anBody" style="min-height:100px">' + esc(item.body || '') + '</textarea>') + '</div>' +
+      '</div>',
+      '<button class="ghost" data-act="modal-close">取消</button><button class="primary" id="anSave">保存</button>');
+    $('#anSave').onclick = async () => {
+      const payload = {
+        title: $('#anTitle').value.trim(), body: $('#anBody').value.trim(), level: $('#anLevel').value,
+        placeId: $('#anPlace').value || null, pinned: $('#anPinned').checked,
+        expiresAt: $('#anExpire').value ? $('#anExpire').value + 'T23:59:59+08:00' : null
+      };
+      if (!payload.title) { toast('请填写公告标题'); return; }
+      try {
+        if (isNew) await api('/admin/announcements', { method: 'POST', body: payload });
+        else await api('/admin/announcements/' + encodeURIComponent(a.id), { method: 'PUT', body: payload });
+        toast('已保存'); closeModal(); renderContent();
+      } catch (e) { toast(e.message); }
+    };
+  }
+
+  function quizModal(q) {
+    const isNew = !q;
+    const item = q || { category: '基础急救', question: '', options: ['', '', '', ''], answerIndex: 0, explanation: '' };
+    const opts = item.options.slice(0, 4);
+    while (opts.length < 4) opts.push('');
+    const optFields = opts.map((o, i) => field('选项 ' + String.fromCharCode(65 + i), '<input class="qOpt" data-i="' + i + '" value="' + esc(o) + '" />')).join('');
+    openModal(isNew ? '新增题目' : '编辑题目',
+      '<div class="form-grid">' +
+      field('类别', '<input id="qCategory" value="' + esc(item.category || '') + '" />') +
+      field('正确答案', '<select id="qAnswer">' + options([0, 1, 2, 3].map((i) => ({ value: i, label: String.fromCharCode(65 + i) })), item.answerIndex) + '</select>') +
+      '<div class="full">' + field('题干', '<input id="qQuestion" value="' + esc(item.question) + '" />') + '</div>' +
+      '<div class="full"><div class="form-grid">' + optFields + '</div></div>' +
+      '<div class="full">' + field('解析', '<textarea id="qExplain" style="min-height:70px">' + esc(item.explanation || '') + '</textarea>') + '</div>' +
+      '</div>',
+      '<button class="ghost" data-act="modal-close">取消</button><button class="primary" id="qSave">保存</button>');
+    $('#qSave').onclick = async () => {
+      const optionsArr = Array.from(document.querySelectorAll('.qOpt')).map((x) => x.value.trim()).filter(Boolean);
+      const payload = {
+        category: $('#qCategory').value.trim() || '基础急救', question: $('#qQuestion').value.trim(),
+        options: optionsArr, answerIndex: Number($('#qAnswer').value),
+        explanation: $('#qExplain').value.trim()
+      };
+      if (!payload.question || optionsArr.length < 2) { toast('请填写题干与至少两个选项'); return; }
+      if (payload.answerIndex >= optionsArr.length) { toast('正确答案超出选项范围'); return; }
+      try {
+        if (isNew) await api('/admin/quiz/questions', { method: 'POST', body: payload });
+        else await api('/admin/quiz/questions/' + encodeURIComponent(q.id), { method: 'PUT', body: payload });
+        toast('已保存'); closeModal(); renderContent();
+      } catch (e) { toast(e.message); }
+    };
   }
 
   /* ---------------- 组织架构 ---------------- */
@@ -1270,6 +1491,53 @@
       const a = d.items.find((x) => x.id === el.dataset.id);
       if (a) aedHistory(a);
     },
+    'training-add': () => trainingModal(null),
+    'training-edit': async (el) => {
+      const d = await api('/admin/training/sessions');
+      const s = d.items.find((x) => x.id === el.dataset.id);
+      if (s) trainingModal(s);
+    },
+    'training-delete': (el) => {
+      confirmModal('删除培训期次', '删除后报名记录一并删除，确认继续？', '删除', async () => {
+        await api('/admin/training/sessions/' + encodeURIComponent(el.dataset.id), { method: 'DELETE' });
+        toast('培训已删除'); renderTraining();
+      }, true);
+    },
+    'training-enrollments': async (el) => {
+      const d = await api('/admin/training/sessions');
+      const s = d.items.find((x) => x.id === el.dataset.id);
+      if (s) trainingEnrollments(s);
+    },
+    'training-complete': (el) => {
+      confirmModal('标记结业', '确认将该学员标记为已结业？', '确认', async () => {
+        await api('/admin/training/enrollments/' + encodeURIComponent(el.dataset.id) + '/complete', { method: 'POST' });
+        toast('已标记结业'); closeModal(); renderTraining();
+      });
+    },
+    'ann-add': () => announcementModal(null),
+    'ann-edit': async (el) => {
+      const d = await api('/admin/announcements');
+      const a = d.items.find((x) => x.id === el.dataset.id);
+      if (a) announcementModal(a);
+    },
+    'ann-delete': (el) => {
+      confirmModal('删除公告', '确认删除该公告？', '删除', async () => {
+        await api('/admin/announcements/' + encodeURIComponent(el.dataset.id), { method: 'DELETE' });
+        toast('公告已删除'); renderContent();
+      }, true);
+    },
+    'quiz-add': () => quizModal(null),
+    'quiz-edit': async (el) => {
+      const d = await api('/admin/quiz/questions');
+      const q = d.items.find((x) => x.id === el.dataset.id);
+      if (q) quizModal(q);
+    },
+    'quiz-delete': (el) => {
+      confirmModal('删除题目', '确认删除该题目？', '删除', async () => {
+        await api('/admin/quiz/questions/' + encodeURIComponent(el.dataset.id), { method: 'DELETE' });
+        toast('题目已删除'); renderContent();
+      }, true);
+    },
     'place-add': () => placeModal(null, ''),
     'place-add-child': (el) => placeModal(null, el.dataset.id),
     'place-edit': async (el) => {
@@ -1543,6 +1811,8 @@
     volunteers: renderVolunteers,
     tasks: renderTasks,
     aeds: renderAeds,
+    training: renderTraining,
+    content: renderContent,
     places: renderPlaces,
     users: renderUsers,
     roles: renderRoles,

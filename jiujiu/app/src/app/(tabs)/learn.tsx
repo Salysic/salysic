@@ -31,6 +31,32 @@ export default function Learn() {
         </Txt>
       </Card>
 
+      <Card>
+        <Txt variant="bold" style={{ marginBottom: spacing.sm }}>服务中心</Txt>
+        <Pressable onPress={() => router.push('/training')} style={{ paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: palette.border }}>
+          <Row>
+            <Txt variant="body">📅 培训报名</Txt>
+            <Txt style={{ color: palette.muted }}>›</Txt>
+          </Row>
+          <Txt variant="caption" style={{ color: palette.muted, marginTop: 2 }}>线下急救培训期次与报名记录</Txt>
+        </Pressable>
+        <Pressable onPress={() => router.push('/quiz')} style={{ paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: palette.border }}>
+          <Row>
+            <Txt variant="body">📝 急救知识考核</Txt>
+            <Txt style={{ color: palette.muted }}>›</Txt>
+          </Row>
+          <Txt variant="caption" style={{ color: palette.muted, marginTop: 2 }}>随机抽题自测，检验急救知识掌握情况</Txt>
+        </Pressable>
+        <Pressable onPress={() => router.push('/assistant')} style={{ paddingVertical: spacing.md }}>
+          <Row>
+            <Txt variant="body">🤖 急救助手</Txt>
+            <Txt style={{ color: palette.muted }}>›</Txt>
+          </Row>
+          <Txt variant="caption" style={{ color: palette.muted, marginTop: 2 }}>12 类常见急症的现场处置指引</Txt>
+        </Pressable>
+      </Card>
+
+      <Txt variant="bold" style={{ marginTop: spacing.sm, marginBottom: spacing.sm, color: palette.muted }}>急救课程</Txt>
       {items === null ? (
         <Spinner label="加载课程…" />
       ) : items.length === 0 ? (

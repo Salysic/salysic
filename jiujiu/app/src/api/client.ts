@@ -63,6 +63,37 @@ export interface NotificationItem {
   id: string; type: string; level: string; title: string; body: string | null;
   entityType: string | null; entityId: string | null; read: boolean; readAt: string | null; createdAt: string;
 }
+export interface Announcement {
+  id: string; title: string; body: string | null; level: string; pinned: boolean;
+  placeId: string | null; place: string; createdAt: string;
+}
+export interface HomeSummary {
+  aedTotal: number; aedNormal: number; volunteerTotal: number; volunteerOnline: number;
+  certifiedVolunteers: number; avgResponseMinutes: number; incidentTotal: number;
+  trainingOpen: number; myEnrollments: number; unread: number;
+}
+export interface TrainingSession {
+  id: string; placeId: string | null; place: string; title: string; category: string;
+  description: string; teacher: string; location: string; startsAt: string | null; endsAt: string | null;
+  signupDeadline: string | null; quota: number; enrolled: number; remaining: number; status: string;
+  mine: { id: string; status: string; enrolledAt: string } | null;
+}
+export interface TrainingRecord {
+  id: string; sessionId: string; title: string; category: string; startsAt: string | null;
+  endsAt: string | null; location: string; teacher: string; place: string; status: string;
+  enrolledAt: string; completedAt: string | null;
+}
+export interface QuizQuestion { id: string; category: string; question: string; options: string[]; }
+export interface QuizAttempt {
+  id: string; score: number; total: number; passed: boolean;
+  detail: { questionId: string; question: string; options: string[]; chosen: number | null; answer: number; correct: boolean; explanation: string | null }[];
+  createdAt: string;
+}
+export interface AssistantScenario { id: string; icon: string; title: string; }
+export interface AssistantReply {
+  question: string; matched: string | null; title?: string; category?: string; summary?: string;
+  steps?: string[]; warning?: string; reply?: string; suggestions: AssistantScenario[];
+}
 
 /* ---------------- 认证 ---------------- */
 export const api = {
@@ -127,6 +158,26 @@ export const api = {
   notificationRead: (id: string) => apiFetch<{ id: string; read: boolean }>(`/notifications/${id}/read`, { method: 'POST' }),
   notificationsReadAll: () => apiFetch<{ read: boolean }>('/notifications/read-all', { method: 'POST' }),
   registerPushToken: (token: string, platform: string) => apiFetch<{ registered: boolean }>('/push-tokens', { method: 'POST', body: { token, platform } }),
+
+  /* ---------------- 公告 / 首页 ---------------- */
+  announcements: () => apiFetch<{ items: Announcement[] }>('/announcements'),
+  homeSummary: () => apiFetch<HomeSummary>('/home/summary'),
+
+  /* ---------------- 培训报名 ---------------- */
+  trainingSessions: () => apiFetch<{ items: TrainingSession[] }>('/training/sessions'),
+  trainingMy: () => apiFetch<{ items: TrainingRecord[] }>('/training/my'),
+  trainingEnroll: (id: string) => apiFetch<TrainingSession>(`/training/sessions/${id}/enroll`, { method: 'POST' }),
+  trainingCancel: (id: string) => apiFetch<TrainingSession>(`/training/sessions/${id}/cancel`, { method: 'POST' }),
+
+  /* ---------------- 急救考核 ---------------- */
+  quizQuestions: (limit = 10) => apiFetch<{ items: QuizQuestion[] }>(`/quiz/questions?limit=${limit}`),
+  quizSubmit: (answers: { questionId: string; index: number }[]) =>
+    apiFetch<QuizAttempt>('/quiz/attempts', { method: 'POST', body: { answers } }),
+  quizMine: () => apiFetch<{ items: { id: string; score: number; total: number; passed: boolean; createdAt: string }[] }>('/quiz/attempts/mine'),
+
+  /* ---------------- 急救助手 ---------------- */
+  assistantScenarios: () => apiFetch<{ items: AssistantScenario[] }>('/assistant/scenarios'),
+  assistantAsk: (question: string) => apiFetch<AssistantReply>('/assistant/ask', { method: 'POST', body: { question } }),
 
   adminOverview: () => apiFetch<any>('/admin/overview'),
   adminAudit: () => apiFetch<{ items: any[] }>('/admin/audit')

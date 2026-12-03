@@ -12,6 +12,7 @@ const { router: incidentRoutes } = require('./routes/incidents');
 const resourceRoutes = require('./routes/resources');
 const syncRoutes = require('./routes/sync');
 const notificationRoutes = require('./routes/notifications');
+const learningRoutes = require('./routes/learning');
 const adminRoutes = require('./routes/admin');
 
 async function createApp() {
@@ -39,6 +40,7 @@ async function createApp() {
   api.use(resourceRoutes);
   api.use(syncRoutes);
   api.use(notificationRoutes);
+  api.use(learningRoutes);
   api.use('/admin', adminRoutes);
   api.get('/events', authRequired, events.route);
   app.use('/api/v1', api);

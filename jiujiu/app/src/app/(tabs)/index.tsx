@@ -4,7 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { useAuth } from '../../auth/AuthContext';
-import { api, showApiError, Incident } from '../../api/client';
+import { api, showApiError, Incident, HomeSummary, Announcement } from '../../api/client';
 import { Screen, Card, Row, Txt, Button, Badge, Spinner, EmptyState } from '../../components/UI';
 import { palette, spacing } from '../../theme';
 import { statusLabel, relativeTime } from '../../format';
@@ -20,6 +20,8 @@ export default function Home() {
   const [sending, setSending] = useState(false);
   const [mine, setMine] = useState<Incident[] | null>(null);
   const [unread, setUnread] = useState(0);
+  const [summary, setSummary] = useState<HomeSummary | null>(null);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tick = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -39,13 +41,24 @@ export default function Home() {
       setUnread(0);
     }
   };
+  const loadSummary = async () => {
+    try {
+      const [s, a] = await Promise.all([api.homeSummary(), api.announcements()]);
+      setSummary(s);
+      setAnnouncements(a.items.slice(0, 2));
+    } catch {
+      setSummary(null);
+    }
+  };
   useEffect(() => {
     loadMine();
+    loadSummary();
   }, []);
   useFocusEffect(
     useCallback(() => {
       loadMine();
       loadUnread();
+      loadSummary();
     }, [])
   );
 
@@ -138,6 +151,49 @@ export default function Home() {
         </Card>
       )}
 
+      {summary && (
+        <Card>
+          <Txt variant="bold" style={{ marginBottom: spacing.sm }}>急救资源概览</Txt>
+          <Row>
+            <View style={{ alignItems: 'center', flex: 1 }}>
+              <Txt variant="h2" style={{ color: palette.primary }}>{summary.aedTotal}</Txt>
+              <Txt variant="caption" style={{ color: palette.muted }}>AED 点位</Txt>
+            </View>
+            <View style={{ alignItems: 'center', flex: 1 }}>
+              <Txt variant="h2" style={{ color: palette.success }}>{summary.volunteerOnline}</Txt>
+              <Txt variant="caption" style={{ color: palette.muted }}>在线志愿者</Txt>
+            </View>
+            <View style={{ alignItems: 'center', flex: 1 }}>
+              <Txt variant="h2" style={{ color: palette.warning }}>{summary.avgResponseMinutes}</Txt>
+              <Txt variant="caption" style={{ color: palette.muted }}>平均响应(分)</Txt>
+            </View>
+            <View style={{ alignItems: 'center', flex: 1 }}>
+              <Txt variant="h2" style={{ color: palette.primaryDeep }}>{summary.trainingOpen}</Txt>
+              <Txt variant="caption" style={{ color: palette.muted }}>开放培训</Txt>
+            </View>
+          </Row>
+        </Card>
+      )}
+
+      {announcements.length > 0 && (
+        <Card>
+          <Txt variant="bold">公告</Txt>
+          {announcements.map((a) => (
+            <View key={a.id} style={{ marginTop: spacing.sm }}>
+              <Row>
+                <Txt variant="bold" style={{ flex: 1 }} numberOfLines={1}>{a.title}</Txt>
+                <Badge label={a.place} tone={a.level === 'warning' ? 'warning' : a.level === 'success' ? 'success' : 'primary'} />
+              </Row>
+              {!!a.body && (
+                <Txt variant="caption" style={{ color: palette.muted, marginTop: 2 }} numberOfLines={2}>
+                  {a.body}
+                </Txt>
+              )}
+            </View>
+          ))}
+        </Card>
+      )}
+
       <Card>
         <Txt variant="h2">一键呼救</Txt>
         <Txt variant="muted" style={{ marginTop: 2 }}>
@@ -180,6 +236,12 @@ export default function Home() {
           <Button title="志愿者" variant="outline" style={{ flex: 1, marginRight: spacing.sm }} onPress={() => router.push('/volunteer')} />
           <Button title="健康档案" variant="outline" style={{ flex: 1, marginRight: spacing.sm }} onPress={() => router.push('/health')} />
           <Button title="联系人" variant="outline" style={{ flex: 1 }} onPress={() => router.push('/contacts')} />
+        </Row>
+        <View style={{ height: spacing.sm }} />
+        <Row>
+          <Button title="培训报名" variant="outline" style={{ flex: 1, marginRight: spacing.sm }} onPress={() => router.push('/training')} />
+          <Button title="急救考核" variant="outline" style={{ flex: 1, marginRight: spacing.sm }} onPress={() => router.push('/quiz')} />
+          <Button title="急救助手" variant="outline" style={{ flex: 1 }} onPress={() => router.push('/assistant')} />
         </Row>
       </Card>
 

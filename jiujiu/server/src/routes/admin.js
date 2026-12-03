@@ -9,6 +9,7 @@ const { incidentView } = require('./incidents');
 const people = require('./admin_people');
 const resources = require('./admin_resources');
 const incidentAdmin = require('./admin_incidents');
+const learningAdmin = require('./admin_learning');
 
 const router = express.Router();
 
@@ -324,5 +325,6 @@ router.post('/maintenance/clear', authRequired, security.requirePermission('sett
 router.use(people.router);
 router.use(resources.router);
 router.use(incidentAdmin);
+router.use(learningAdmin);
 
 module.exports = router;

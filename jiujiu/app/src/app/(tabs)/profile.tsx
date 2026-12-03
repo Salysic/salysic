@@ -68,6 +68,9 @@ export default function Profile() {
           我的服务
         </Txt>
         <RowLink label="通知中心" onPress={() => router.push('/notifications')} />
+        <RowLink label="培训报名" hint="查看期次" onPress={() => router.push('/training')} />
+        <RowLink label="急救知识考核" hint="在线自测" onPress={() => router.push('/quiz')} />
+        <RowLink label="急救助手" hint="12 类场景" onPress={() => router.push('/assistant')} />
         <RowLink label="志愿者中心" hint={user?.volunteer ? (user.volunteer.duty ? '值守中' : '已认证') : '未加入'} onPress={() => router.push('/volunteer')} />
         <RowLink label="健康档案" onPress={() => router.push('/health')} />
         <RowLink label="紧急联系人" onPress={() => router.push('/contacts')} />

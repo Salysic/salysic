@@ -20,6 +20,9 @@ export default function RootLayout() {
           <Stack.Screen name="legal" options={{ headerShown: true, title: '协议与授权' }} />
           <Stack.Screen name="sync" options={{ headerShown: true, title: '同步中心' }} />
           <Stack.Screen name="notifications" options={{ headerShown: true, title: '通知中心' }} />
+          <Stack.Screen name="training" options={{ headerShown: true, title: '培训报名' }} />
+          <Stack.Screen name="assistant" options={{ headerShown: true, title: '急救助手' }} />
+          <Stack.Screen name="quiz" options={{ headerShown: true, title: '急救考核' }} />
         </Stack>
       </AuthProvider>
     </SafeAreaProvider>

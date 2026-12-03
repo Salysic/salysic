@@ -16,6 +16,11 @@ function num(v, fallback) {
   const n = Number(v);
   return Number.isFinite(n) ? n : fallback;
 }
+function coord(v, fallback) {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}
 function json(v, fallback) {
   if (v === undefined || v === null) return fallback;
   if (typeof v === 'object') return v;
@@ -68,7 +73,7 @@ router.post('/vehicles', authRequired, security.requirePermission('vehicle.edit'
   db.get().prepare(`INSERT INTO vehicles (id,place_id,name,model,status,battery,lat,lng,range_km,zone,supplies_json,eta_minutes,updated_at)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)
     .run(vid, placeId, b.name, b.model || '', status, Math.max(0, Math.min(100, num(b.battery, 100))),
-      num(b.lat, null), num(b.lng, null), num(b.range, 0), b.zone || '',
+      coord(b.lat, null), coord(b.lng, null), num(b.range, 0), b.zone || '',
       JSON.stringify(b.supplies || { aed: 1, oxygen: 1, bandage: 2, stretcher: 1, kit: 1 }), null, now());
   audit(req.user.id, 'vehicle.create', 'vehicle', vid, placeId, { name: b.name });
   res.status(201).json({ ok: true, data: { id: vid } });
@@ -84,7 +89,7 @@ router.put('/vehicles/:id', authRequired, security.requirePermission('vehicle.ed
   db.get().prepare(`UPDATE vehicles SET place_id=?, name=?, model=?, status=?, battery=?, lat=?, lng=?, range_km=?, zone=?, supplies_json=?, updated_at=? WHERE id=?`)
     .run(nextPlace, b.name || v.name, b.model === undefined ? v.model : b.model,
       b.status || v.status, b.battery === undefined ? v.battery : Math.max(0, Math.min(100, num(b.battery, v.battery))),
-      b.lat === undefined ? v.lat : num(b.lat, v.lat), b.lng === undefined ? v.lng : num(b.lng, v.lng),
+      b.lat === undefined ? v.lat : coord(b.lat, v.lat), b.lng === undefined ? v.lng : coord(b.lng, v.lng),
       b.range === undefined ? v.range_km : num(b.range, v.range_km), b.zone === undefined ? v.zone : b.zone,
       JSON.stringify(b.supplies === undefined ? json(v.supplies_json, {}) : b.supplies), now(), v.id);
   audit(req.user.id, 'vehicle.update', 'vehicle', v.id, nextPlace, {});
@@ -175,7 +180,7 @@ router.post('/aeds', authRequired, security.requirePermission('aed.edit'), (req,
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)
     .run(aid, b.placeId, b.name, b.address || '', b.hours || '', b.status || 'pending',
       Math.max(0, Math.min(100, num(b.battery, 100))), b.electrodeExpiry || null, b.manager || '',
-      num(b.lat, null), num(b.lng, null), null, now());
+      coord(b.lat, null), coord(b.lng, null), null, now());
   audit(req.user.id, 'aed.create', 'aed', aid, b.placeId, { name: b.name });
   res.status(201).json({ ok: true, data: { id: aid } });
 });
@@ -193,7 +198,7 @@ router.put('/aeds/:id', authRequired, security.requirePermission('aed.edit'), (r
       b.battery === undefined ? a.battery_pct : Math.max(0, Math.min(100, num(b.battery, a.battery_pct))),
       b.electrodeExpiry === undefined ? a.electrode_expiry : b.electrodeExpiry,
       b.manager === undefined ? a.manager_name : b.manager,
-      b.lat === undefined ? a.lat : num(b.lat, a.lat), b.lng === undefined ? a.lng : num(b.lng, a.lng), now(), a.id);
+      b.lat === undefined ? a.lat : coord(b.lat, a.lat), b.lng === undefined ? a.lng : coord(b.lng, a.lng), now(), a.id);
   audit(req.user.id, 'aed.update', 'aed', a.id, nextPlace, {});
   res.json({ ok: true, data: { id: a.id } });
 });
