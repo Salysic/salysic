@@ -1,0 +1,41 @@
+TOKEN_LEN=48
+=== GET /auth/me
+{"ok":true,"data":{"id":"u_4fe12a48b244ae520c","name":"构建验证","phone":"13800009999","email":null,"roles":[{"role":"citizen","placeId":null}],"permissions":[],"isAdmin":false,"volunteer":null}}
+=== GET /home/summary
+{"ok":true,"data":{"aedTotal":0,"volunteerOnline":0,"avgResponseMinutes":0,"trainingOpen":0}}
+=== GET /aeds
+{"ok":true,"data":{"items":[]}}
+=== GET /vehicles
+{"ok":true,"data":{"items":[]}}
+=== GET /volunteers
+{"ok":true,"data":{"items":[]}}
+=== GET /incidents/nearby
+{"ok":true,"data":{"items":[]}}
+=== GET /places
+{"ok":true,"data":{"items":[{"id":"p-ty","name":"塔元庄村","type":"village","level":4,"parentId":null},{"id":"p-jm","name":"石家庄·河北经贸大学","type":"campus","level":4,"parentId":null},{"id":"p-yg","name":"石家庄·阳光社区","type":"community","level":4,"parentId":null}]}}
+=== GET /announcements
+{"ok":true,"data":{"items":[]}}
+=== GET /notifications
+{"ok":true,"data":{"items":[],"unread":0}}
+=== GET /courses
+{"ok":true,"data":{"items":[{"id":"c-cpr","title":"成人心肺复苏（CPR）","category":"基础急救","minutes":8,"steps":["确认现场安全，轻拍患者双肩并大声呼唤，判断意识。","观察胸廓起伏 5–10 秒，判断是否有正常呼吸。","如无反应且无正常呼吸，立即拨打 120，并请人取来 AED。","将患者仰卧于坚硬平面，双手交叠放在两乳头连线中点。","双臂伸直，用上身力量垂直下压，深度 5–6 厘米，频率 100–120 次/分。","每 30 次按压后给予 2 次人工呼吸，持续循环直到专业救援到达。"],"progress":0},{"id":"c-aed","title":"AED 自动体外除颤器使用","category":"基础急救","minutes":5,"steps":["打开 AED 电源，按语音提示操作。","解开患者上衣，擦干胸部皮肤，贴上两片电极片。","将电极片插头插入 AED，机器自动分析心律，此时所有人不要接触患者。","若提示需要电击，确认无人接触后按下放电键。","电击后立即继续心肺复苏，2 分钟后 AED 会再次提示分析。"],"progress":0},{"id":"c-choke","title":"气道异物梗阻急救","category":"意外伤害","minutes":6,"steps":["询问患者是否被异物卡住，若患者能咳嗽发声，鼓励其用力咳嗽。","若患者无法说话、面色发绀，立即让其身体前倾，拍摄背部 5 次。","背部拍击无效时，采用腹部冲击（海姆立克法）5 次，交替进行。","患者失去意识时，立即拨打 120 并开始心肺复苏。","一岁以下婴儿采用背部拍击与胸部按压，禁止腹部冲击。"],"progress":0},{"id":"c-bleed","title":"外伤止血与包扎","category":"意外伤害","minutes":7,"steps":["戴手套或用干净塑料袋隔离，避免直接接触血液。","用无菌敷料或干净布料直接压迫伤口止血，保持 5–10 分钟。","出血不止时在原敷料上叠加加压包扎，不要反复揭开查看。","四肢大出血可使用止血带，并记录使用时间。","包扎后观察末梢循环，出现苍白、发凉需适当放松。"],"progress":0},{"id":"c-burn","title":"烧烫伤现场处理","category":"意外伤害","minutes":5,"steps":["�
+=== GET /training/my
+{"ok":true,"data":{"items":[]}}
+=== GET /quiz/attempts/mine
+{"ok":true,"data":{"items":[]}}
+=== GET /devices
+{"ok":true,"data":{"mine":[],"shared":[]}}
+=== GET /contacts
+{"ok":true,"data":{"items":[]}}
+=== GET /health
+{"ok":true,"data":{"name":"构建验证","age":"","blood":"","allergy":"","history":"","meds":"","version":0,"updatedAt":null}}
+=== GET /assistant/status
+{"ok":true,"data":{"enabled":false,"provider":"deepseek","model":"deepseek-chat"}}
+=== GET /assistant/simulations
+{"ok":true,"data":{"items":[{"id":"sim-cardiac","title":"地铁站内心脏骤停","icon":"🚇","difficulty":"进阶","minutes":5,"summary":"早高峰地铁站，一名中年男子突然倒地，周围人群围观。你需要快速判断并组织现场救援。"},{"id":"sim-choke","title":"餐厅异物卡喉","icon":"🍽️","difficulty":"基础","minutes":4,"summary":"餐厅里一位老人突然捂住喉咙，面色发红，无法说话。"},{"id":"sim-bleed","title":"厨房切割大出血","icon":"🔪","difficulty":"基础","minutes":4,"summary":"家庭厨房中，一名成年人被碎玻璃割伤前臂，伤口出血较多。"},{"id":"sim-stroke","title":"家中老人突发中风","icon":"🏠","difficulty":"进阶","minutes":5,"summary":"晚饭后，家中老人突然说话含糊、嘴角歪斜。"},{"id":"sim-burn","title":"儿童开水烫伤","icon":"🧒","difficulty":"基础","minutes":4,"summary":"一名儿童打翻热水杯，前臂与手腕被烫伤并哭闹。"}]}}
+=== GET /legal/current
+{"ok":true,"data":{"version":"1.1","body":"欢迎使用「智护方舟」社区急救互助平台（青心守护 · SMART RESCUE）。\n\n一、平台提供呼救调度、AED 导航与急救信息辅助服务，紧急情况下请第一时间拨打 120。\n二、呼救时平台会收集您的位置、联系方式与健康档案，用于调度救援人员与志愿者。\n三、您授权平台在紧急情况下向附近救护员展示必要的健康信息。\n四、平台不会将您的个人信息用于与急救无关的用途。\n五、您可随时在「我的」中管理紧急联系人与健康档案。\n\n继续使用即表示您已阅读并同意本协议。","published_at":"2026-12-04T04:12:27.612Z"}}
+=== GET /consent
+{"ok":true,"data":{"agreed":false,"version":"1.1","acceptedVersion":null}}
+=== GET /rescuer/application
+{"ok":true,"data":{"application":null}}
