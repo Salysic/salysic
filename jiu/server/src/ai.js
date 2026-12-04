@@ -379,7 +379,7 @@ async function ask(question, history) {
     return toReply(kb, 'local', false);
   }
   try {
-    const system = '你是「救在身边」平台的急救辅助助手，面向普通居民提供急救初步处置建议。' +
+    const system = '你是「智护方舟」平台的急救辅助助手，面向普通居民提供急救初步处置建议。' +
       '请严格输出 JSON，不要输出 markdown。字段：title(标题), category(类别), severity(good|partial|risky 之外的 critical|warning|info), ' +
       'summary(一句话总述), steps(字符串数组，3-6 条具体可执行步骤), warning(注意事项，可为空字符串)。' +
       '必须强调紧急情况拨打 120，不能替代专业医疗救治。不要给出药物剂量。';

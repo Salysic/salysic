@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>救在身边 · 急救调度管理平台</title>
+<title>智护方舟 · 急救调度管理平台</title>
 <style>
   :root {
     --bg:#0A0D13; --panel:#121822; --panel2:#171F2B; --line:#232C3A; --line2:#2D3849;
     --ink:#E9EEF6; --sub:#9AA7BA; --faint:#6B788C;
-    --red:#E64332; --green:#2BB86D; --amber:#F5A524; --blue:#3B82F6; --violet:#8B5CF6;
+    --red:#C8102E; --teal:#149C98; --green:#2BB86D; --amber:#F5A524; --blue:#3B82F6; --violet:#8B5CF6;
   }
   * { box-sizing:border-box; margin:0; padding:0; }
   html,body { height:100%; }
@@ -24,7 +24,8 @@
   .gate { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; background:radial-gradient(900px 520px at 18% 0%,#1A2537,#0A0D13 72%); }
   .gate-card { width:100%; max-width:420px; background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:30px 28px; box-shadow:0 40px 90px rgba(0,0,0,.55); }
   .gate-brand { display:flex; align-items:center; gap:12px; margin-bottom:24px; }
-  .gate-logo { width:46px; height:46px; border-radius:13px; background:linear-gradient(140deg,#F45A42,#C81F17); display:flex; align-items:center; justify-content:center; font-size:23px; font-weight:800; box-shadow:0 8px 22px rgba(226,59,46,.35); }
+  .gate-logo { width:52px; height:52px; border-radius:50%; background:#fff; padding:2px; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 22px rgba(200,16,46,.28); overflow:hidden; }
+  .gate-logo img { width:100%; height:100%; object-fit:contain; border-radius:50%; }
   .gate-brand b { display:block; font-size:17px; letter-spacing:.3px; }
   .gate-brand span { display:block; font-size:11px; color:var(--sub); margin-top:4px; }
   .field { margin-bottom:14px; }
@@ -32,7 +33,7 @@
   .field input, .field select, .field textarea { width:100%; min-height:42px; border-radius:10px; border:1px solid var(--line); background:#0D141D; color:var(--ink); padding:0 12px; font-size:13px; outline:none; }
   .field textarea { padding:10px 12px; min-height:80px; resize:vertical; line-height:1.6; }
   .field input:focus, .field select:focus, .field textarea:focus { border-color:var(--red); }
-  .gate-btn { width:100%; height:46px; border:0; border-radius:11px; background:linear-gradient(135deg,#F45A42,#CE211A); color:#fff; font-size:14px; font-weight:700; margin-top:4px; letter-spacing:.5px; }
+  .gate-btn { width:100%; height:46px; border:0; border-radius:11px; background:linear-gradient(135deg,#D7263D,#A80D26); color:#fff; font-size:14px; font-weight:700; margin-top:4px; letter-spacing:.5px; }
   .gate-btn:hover { filter:brightness(1.06); }
   .gate-err { min-height:18px; color:#FCA5A5; font-size:11px; margin-top:10px; }
   .gate-note { margin-top:18px; border-top:1px solid var(--line); padding-top:14px; font-size:10px; color:var(--faint); line-height:1.9; }
@@ -41,7 +42,7 @@
   .app { display:grid; grid-template-columns:224px 1fr; min-height:100vh; }
   .side { background:#0C1119; border-right:1px solid var(--line); padding:18px 10px 16px; display:flex; flex-direction:column; gap:2px; position:sticky; top:0; height:100vh; overflow-y:auto; }
   .side-brand { display:flex; align-items:center; gap:9px; padding:0 8px 16px; }
-  .side-brand i { width:32px; height:32px; border-radius:9px; background:linear-gradient(140deg,#F45A42,#CE211A); display:flex; align-items:center; justify-content:center; font-style:normal; font-weight:800; font-size:16px; }
+  .side-brand img { width:34px; height:34px; border-radius:50%; background:#fff; padding:1px; object-fit:contain; }
   .side-brand b { font-size:13px; display:block; }
   .side-brand span { display:block; font-size:9px; color:var(--faint); margin-top:2px; }
   .side-group { font-size:9px; color:#57647A; padding:12px 12px 6px; letter-spacing:1px; }
@@ -64,7 +65,7 @@
   .icon-btn .dot { position:absolute; top:-4px; right:-4px; min-width:15px; height:15px; border-radius:999px; background:var(--red); color:#fff; font-size:9px; line-height:15px; padding:0 4px; }
   .ghost { height:34px; padding:0 13px; border-radius:8px; border:1px solid var(--line); background:#141B25; color:var(--sub); font-size:11px; }
   .ghost:hover { color:#fff; border-color:var(--line2); }
-  .primary { height:34px; padding:0 14px; border-radius:8px; border:1px solid #D93A2C; background:linear-gradient(135deg,#F45A42,#CE211A); color:#fff; font-size:11.5px; font-weight:600; }
+  .primary { height:34px; padding:0 14px; border-radius:8px; border:1px solid #B50D27; background:linear-gradient(135deg,#D7263D,#A80D26); color:#fff; font-size:11.5px; font-weight:600; }
   .primary:hover { filter:brightness(1.06); }
   .danger-btn { height:34px; padding:0 14px; border-radius:8px; border:1px solid rgba(226,59,46,.5); background:rgba(226,59,46,.13); color:#FF9C91; font-size:11.5px; }
   .ghost:disabled, .primary:disabled, .danger-btn:disabled, .act:disabled { opacity:.35; cursor:not-allowed; }
@@ -123,7 +124,7 @@
   /* 趋势图 */
   .trend { display:flex; align-items:flex-end; gap:10px; height:130px; padding:10px 4px 0; }
   .trend .bar { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; height:100%; justify-content:flex-end; }
-  .trend .bar i { display:block; width:100%; max-width:38px; border-radius:6px 6px 0 0; background:linear-gradient(180deg,#F45A42,#8C241C); min-height:3px; transition:.3s; }
+  .trend .bar i { display:block; width:100%; max-width:38px; border-radius:6px 6px 0 0; background:linear-gradient(180deg,#D7263D,#8C241C); min-height:3px; transition:.3s; }
   .trend .bar em { font-style:normal; font-size:9px; color:var(--faint); }
   .trend .bar b { font-size:9.5px; color:var(--sub); font-weight:600; }
 
@@ -228,8 +229,8 @@
 <section class="gate" id="gate">
   <div class="gate-card">
     <div class="gate-brand">
-      <div class="gate-logo">＋</div>
-      <div><b>救在身边 · 调度管理平台</b><span>真实数据 · 辖区隔离 · 细粒度权限</span></div>
+      <div class="gate-logo"><img src="/admin/brand/logo.png" alt="智护方舟" /></div>
+      <div><b>智护方舟 · 调度管理平台</b><span>青心守护 · SMART RESCUE</span></div>
     </div>
     <div class="field"><label>邮箱或手机号</label><input id="account" autocomplete="username" placeholder="请输入管理账号" /></div>
     <div class="field"><label>密码</label><input id="password" type="password" autocomplete="current-password" placeholder="请输入密码" /></div>
@@ -241,7 +242,7 @@
 
 <div class="app hidden" id="app">
   <aside class="side" id="side">
-    <div class="side-brand"><i>＋</i><div><b>救在身边</b><span>急救调度管理平台</span></div></div>
+    <div class="side-brand"><img src="/admin/brand/logo.png" alt="智护方舟" /><div><b>智护方舟</b><span>青心守护 · SMART RESCUE</span></div></div>
     <div id="nav"></div>
     <div class="side-foot">
       <div id="scopeInfo">—</div>

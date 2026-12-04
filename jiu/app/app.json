@@ -1,0 +1,66 @@
+{
+  "expo": {
+    "name": "智护方舟",
+    "slug": "smart-rescue",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "smartrescue",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.qingxin.smartrescue",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "用于呼救时定位并就近调度救护员与 AED。"
+      }
+    },
+    "android": {
+      "package": "com.qingxin.smartrescue",
+      "versionCode": 1,
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "CALL_PHONE",
+        "VIBRATE"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/images/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "name": "智护方舟 · SMART RESCUE",
+      "shortName": "智护方舟",
+      "themeColor": "#C8102E",
+      "backgroundColor": "#FFFFFF"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFFFFF"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "智护方舟需要定位权限，以便在呼救时就近调度救援力量。"
+        }
+      ]
+    ],
+    "extra": {
+      "apiBase": "https://37n983lc1g4c79i4awn.traesite.cn/api/v1"
+    },
+    "experiments": {
+      "baseUrl": "/app"
+    }
+  }
+}

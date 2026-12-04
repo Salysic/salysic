@@ -1,5 +1,5 @@
 'use strict';
-/* 救在身边 · 管理后台（权限驱动 SPA） */
+/* 智护方舟 · 管理后台（权限驱动 SPA） */
 (function () {
   const API = '/api/v1';
   const TOKEN_KEY = 'jj_admin_token';

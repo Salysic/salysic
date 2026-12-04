@@ -1,6 +1,6 @@
 {
   "name": "jiujiu-server",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "private": true,
   "description": "救在身边 · 急救平台服务端",
   "main": "src/index.js",

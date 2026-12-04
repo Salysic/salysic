@@ -1,0 +1,16 @@
+{
+  "name": "智护方舟 · SMART RESCUE",
+  "short_name": "智护方舟",
+  "description": "社区急救互助平台：长按呼救、就近调度、AED 导航与急救指导。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFFFFF",
+  "theme_color": "#C8102E",
+  "icons": [
+    { "src": "./icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -321,7 +321,7 @@ const QUIZ = [
   { category: '急救常识', question: '急救现场首要原则是？', options: ['先救人再说', '确保现场环境安全', '先找证人', '先移动伤员'], answerIndex: 1, explanation: '施救前必须确认现场安全，避免造成二次伤害。' }
 ];
 
-const DEFAULT_LEGAL = `欢迎使用「救在身边」急救互助平台。
+const DEFAULT_LEGAL = `欢迎使用「智护方舟」急救互助平台。
 
 一、平台提供呼救与急救信息辅助服务，紧急情况下请第一时间拨打 120。
 二、呼救时平台会收集您的位置、联系方式与健康档案，用于调度救援人员与志愿者。
@@ -429,7 +429,7 @@ async function seed() {
   if (!legal.length) {
     await db.query('INSERT INTO legal_versions (version, body, published_at) VALUES (?, ?, ?)', ['1.0', DEFAULT_LEGAL, util.nowIso()]);
   }
-  await setSetting('organizationName', '救在身边');
+  await setSetting('organizationName', '智护方舟');
   await setSetting('pushEnabled', true);
   await setSetting('amapKey', process.env.AMAP_KEY || '');
   await setSetting('amapSecurityCode', process.env.AMAP_SECURITY_CODE || '');

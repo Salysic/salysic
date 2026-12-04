@@ -26,20 +26,35 @@ app.get('/healthz', async (req, res) => {
   try {
     const db = dbmod.driverInit();
     await db.query('SELECT 1 AS ok');
-    res.json({ ok: true, service: 'jiu-server', version: '4.0.0', database: db.kind, time: new Date().toISOString() });
+    res.json({ ok: true, service: 'jiu-server', version: '4.1.0', database: db.kind, time: new Date().toISOString() });
   } catch (e) {
     res.status(500).json({ ok: false, service: 'jiu-server', error: e.message });
   }
 });
 
 /* 后台静态资源 */
-app.use('/admin', express.static(path.join(PUBLIC_DIR, 'admin'), { index: 'index.html', maxAge: '1h' }));
+app.use('/admin', express.static(path.join(PUBLIC_DIR, 'admin'), {
+  index: 'index.html',
+  maxAge: '1h',
+  setHeaders: (res, filePath) => {
+    if (/index\.html$/.test(filePath)) res.setHeader('Cache-Control', 'no-store');
+  }
+}));
 app.get('/admin', (req, res) => res.redirect('/admin/'));
 
-/* App 静态资源（离线恢复的 Expo Web 构建） */
-app.use('/app', express.static(path.join(PUBLIC_DIR, 'app'), { index: 'index.html', maxAge: '1h' }));
+/* App 静态资源（Expo 原生工程导出的 Web 版） */
+app.use('/app', express.static(path.join(PUBLIC_DIR, 'app'), {
+  index: 'index.html',
+  maxAge: '1h',
+  setHeaders: (res, filePath) => {
+    if (/index\.html$|sw\.js$|manifest\.json$/.test(filePath)) res.setHeader('Cache-Control', 'no-store');
+  }
+}));
 app.get('/app', (req, res) => res.redirect('/app/'));
-app.get('/app/*', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'app', 'index.html')));
+app.get('/app/*', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.sendFile(path.join(PUBLIC_DIR, 'app', 'index.html'));
+});
 
 app.post('/device-ingest', (req, res) => res.redirect(307, '/api/v1/device-ingest'));
 
@@ -89,7 +104,7 @@ app.get('/api/v1/events', async (req, res) => {
 app.get('/', (req, res) => {
   res.type('html').send(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>救在身边 · 急救互助平台</title>
+<title>智护方舟 · 急救互助平台</title>
 <style>
   :root{color-scheme:dark}
   *{box-sizing:border-box}
@@ -104,7 +119,7 @@ app.get('/', (req, res) => {
   a span{color:#8B97AA;font-size:12px}
   .dot{width:8px;height:8px;border-radius:50%;background:#2BB86D;display:inline-block;margin-right:8px}
 </style></head><body><div class="box">
-  <h1>救在身边</h1>
+  <h1>智护方舟</h1>
   <p><span class="dot"></span>急救互助平台已就绪 · 服务端 V4</p>
   <div class="links">
     <a href="/app/"><b>居民端 App</b><span>呼救 · 地图 · 学习 · 健康档案</span></a>
